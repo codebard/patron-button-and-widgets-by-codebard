@@ -202,7 +202,7 @@ class cb_p6_plugin extends cb_p6_core
 	}
 	public function enqueue_frontend_styles_p()
 	{
-		wp_enqueue_style( $this->internal['id'].'-css-main', plugin_dir_url($this->opt['template'] . '/style.css') );
+		wp_enqueue_style( $this->internal['id'].'-css-main', $this->internal['template_url'].'/'.$this->opt['template'].'/style.css', false, $this->internal['version'] );
 	}
 	public function enqueue_admin_styles_p()
 	{
