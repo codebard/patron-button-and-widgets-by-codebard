@@ -6,8 +6,8 @@ Donate link: https://codebard.com/donate
 Tags: patreon, widgets, crowdfunding, donations, social
 License: GPLv2 or later
 Requires at least: 4.0
-Tested up to: 7.1.3
-Stable Tag: 2.3.2
+Tested up to: 7.1.5
+Stable Tag: 2.3.3
 
 Add Patreon buttons to your content and sidebars. Upgrade to Patron Plugin Pro for patron-only posts and powerful features.
 
@@ -69,6 +69,10 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 
 == Upgrade Notice ==
+
+= 2.3.3 =
+
+* Security: Some security fixes
 
 = 2.3.2 =
 
@@ -287,6 +291,10 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Initial release!
 
 == Changelog ==
+
+= 2.3.3 =
+
+* Security: Some security fixes
 
 = 2.3.2 =
 
