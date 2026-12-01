@@ -73,6 +73,7 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 = 2.3.3 =
 
 * Security: Some security fixes
+* A CSS fix
 
 = 2.3.2 =
 
@@ -295,6 +296,7 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 = 2.3.3 =
 
 * Security: Some security fixes
+* A CSS fix
 
 = 2.3.2 =
 
