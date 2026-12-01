@@ -3,7 +3,7 @@
 	Plugin Name: CodeBard's Patron Button and Widgets for Patreon
 	Plugin URI: https://wordpress.org/plugins/patron-button-and-widgets-by-codebard/
 	Description: Patreon Patron Buttons, Widgets and Patreon Functions
-	Version: 2.3.2
+	Version: 2.3.3
 	Author: CodeBard
 	Author URI: https://codebard.com
 	Text Domain: cb_p6
@@ -512,7 +512,7 @@ class cb_p6_core {
 			
 		if($this->internal['requested_action']!='')
 		{
-			$this->{$this->internal['requested_action']}(map_deep($_REQUEST, 'sanitize_text_field'));
+			$this->dispatch_requested_action_from_request();
 		}		
 	
 	}
@@ -952,16 +952,42 @@ PRIMARY KEY  (".$key."_id)
 		return $admin_settings_form_footer;
 				
 	}
+	private function dispatch_requested_action_from_request()
+	{
+		$requested_action = $this->internal['requested_action'];
+
+		if( empty($requested_action) OR ! is_string($requested_action) )
+		{
+			return false;
+		}
+
+		// Only bare allowlisted names may be dispatched from a request. A _c/_p suffix
+		// would be invoked as a raw method, bypassing __call() and its checks:
+		if( preg_match('/_(c|p)$/', $requested_action) )
+		{
+			return false;
+		}
+
+		if( ! array_key_exists($requested_action, $this->internal['callable_from_request'])
+			OR array_key_exists($requested_action, $this->internal['ignore_at_call']) )
+		{
+			return false;
+		}
+
+		$this->{$requested_action}(map_deep($_REQUEST, 'sanitize_text_field'));
+
+		return true;
+	}
 	public function frontend_init_c()
 	{
 		add_action( 'wp_enqueue_scripts', array(&$this, 'enqueue_frontend_styles'));
 		add_action( 'wp_enqueue_scripts', array(&$this, 'enqueue_frontend_scripts'));
 		
-		// Sanitize $this->internal['requested_action'] before this!!! 
+		// requested_action is validated against the request allowlist inside the dispatcher below
 
 		if($this->internal['requested_action']!='')
 		{
-			$this->{$this->internal['requested_action']}(map_deep($_REQUEST, 'sanitize_text_field'));
+			$this->dispatch_requested_action_from_request();
 		}	
 
 	}
@@ -1354,6 +1380,16 @@ PRIMARY KEY  (".$key."_id)
 	}
 	public function insert_wp_post_c($v1)
 	{
+		// This method must never be driven directly by a request:
+		if( in_array($this->internal['requested_action'], array('insert_wp_post','insert_wp_post_c','insert_wp_post_p'), true) )
+		{
+			return false;
+		}
+
+		if(!current_user_can('edit_posts'))
+		{
+			return false;
+		}
 		$args=$v1;
 		
 		// Insert the post into the database
@@ -1728,6 +1764,16 @@ PRIMARY KEY  (".$key."_id)
 		if(isset($this->opt['lang']))
 		{
 			$lang = $this->opt['lang'];
+
+			// Language ids are simple identifiers like 'en-US' or 'en-US_custom'.
+			// Anything else (slashes, dots etc) could traverse out of the languages
+			// directory via the include() below, so fall back to the default language:
+			if( ! is_string($lang) OR preg_match('/[^A-Za-z0-9_\-]/', $lang) )
+			{
+				$lang = 'en-US';
+				$this->opt['lang'] = 'en-US';
+				$this->update_opt();
+			}
 		}
 		else
 		{
@@ -1774,6 +1820,18 @@ PRIMARY KEY  (".$key."_id)
 		}
 		
 		// Get the language from language file:
+
+		// Final guard: the resolved file must really live inside the languages directory:
+		$language_dir = realpath($this->internal['plugin_path'].'plugin/includes/languages');
+		$resolved_lang_file = realpath($lang_file);
+
+		if( $language_dir === false OR $resolved_lang_file === false OR strpos($resolved_lang_file, $language_dir.DIRECTORY_SEPARATOR) !== 0 )
+		{
+			$lang = 'en-US';
+			$this->opt['lang'] = 'en-US';
+			$this->update_opt();
+			$lang_file = $this->internal['plugin_path'].'plugin/includes/languages/en-US.php';
+		}
 
 		include($lang_file);
 		
@@ -3705,6 +3763,16 @@ PRIMARY KEY  (".$key."_id)
 	}
 	public function send_email_c($args)
 	{
+		// This method must never be driven directly by a request:
+		if( in_array($this->internal['requested_action'], array('send_email','send_email_c','send_email_p'), true) )
+		{
+			return false;
+		}
+
+		if(!current_user_can('manage_options'))
+		{
+			return false;
+		}
 
 		
 		// Add from filters to prevent overriding of our mail from name and email if they are given:
@@ -3949,10 +4017,58 @@ PRIMARY KEY  (".$key."_id)
 		return is_super_admin($user_id);
 		
 	}
+	private function filter_options_to_known_keys($new_options, $known_options)
+	{
+		$filtered = array();
+
+		if( ! is_array($new_options) OR ! is_array($known_options) )
+		{
+			return $filtered;
+		}
+
+		foreach($known_options as $key => $known_value)
+		{
+			if( ! array_key_exists($key, $new_options) )
+			{
+				continue;
+			}
+
+			if( is_array($known_value) )
+			{
+				if( is_array($new_options[$key]) )
+				{
+					$filtered[$key] = $this->filter_options_to_known_keys($new_options[$key], $known_value);
+				}
+			}
+			else
+			{
+				$filtered[$key] = $new_options[$key];
+			}
+		}
+
+		return $filtered;
+	}
 	public function update_settings_c($v1)
 	{
+		if(!current_user_can('manage_options'))
+		{
+			return false;
+		}
+
+		// If this is being driven by a request action, a valid nonce is mandatory:
+		if( in_array($this->internal['requested_action'], array('update_settings','update_settings_c','update_settings_p'), true) )
+		{
+			if(!isset($_REQUEST['cb_plugins_nonce_save_settings']) OR !wp_verify_nonce( sanitize_key( $_REQUEST['cb_plugins_nonce_save_settings'] ), 'cb_plugins_nonce_save_settings' ))
+			{
+				echo 'Form security field expired - go to the earlier page, refresh the page and retry';
+				wp_die();
+			}
+		}
 		
-		$new_options=$v1;
+		$new_options = is_array($v1) ? map_deep($v1, 'sanitize_text_field') : array();
+
+		// Save only keys that already exist in the known options structure:
+		$new_options = $this->filter_options_to_known_keys($new_options, $this->opt);
 		
 		$this->opt = array_replace_recursive(
 			
