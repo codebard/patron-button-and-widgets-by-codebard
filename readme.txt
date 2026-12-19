@@ -7,7 +7,7 @@ Tags: patreon, widgets, crowdfunding, donations, social
 License: GPLv2 or later
 Requires at least: 4.0
 Tested up to: 7.1.5
-Stable Tag: 2.3.3
+Stable Tag: 2.3.4
 
 Add Patreon buttons to your content and sidebars. Upgrade to Patron Plugin Pro for patron-only posts and powerful features.
 
@@ -69,6 +69,11 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 
 == Upgrade Notice ==
+
+= 2.3.4 =
+
+* Fix: Fatal error when uninstalling the plugin caused by mismatched uninstall object class name (`cb_dud_object` vs `cb_p6_dud_object`)
+* Fix: Uninstall option checks no longer raise PHP warnings when plugin options are not set
 
 = 2.3.3 =
 
@@ -292,6 +297,11 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Initial release!
 
 == Changelog ==
+
+= 2.3.4 =
+
+* Fix: Fatal error when uninstalling the plugin caused by mismatched uninstall object class name (`cb_dud_object` vs `cb_p6_dud_object`)
+* Fix: Uninstall option checks no longer raise PHP warnings when plugin options are not set
 
 = 2.3.3 =
 
