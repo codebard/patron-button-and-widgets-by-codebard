@@ -36,29 +36,29 @@
 			public function __construct() 
 			{
 			
-				require_once('core/includes/default_internal_vars.php');
-				require_once('plugin/includes/default_internal_vars.php');
-				require_once('plugin/includes/hardcoded_vars.php');
+				require_once( __DIR__ . '/core/includes/default_internal_vars.php' );
+				require_once( __DIR__ . '/plugin/includes/default_internal_vars.php' );
+				require_once( __DIR__ . '/plugin/includes/hardcoded_vars.php' );
 					
 			
 			}
 		}	
-		$cb_p6 = new cb_dud_object;
+		$cb_p6 = new cb_p6_dud_object;
 		
 		// Include internal vars from file:
 		
 		
 		// Get options 
 		
-		$cb_p6->opt=get_option($cb_p6->internal['prefix'].'options');		
+		$cb_p6->opt = get_option( $cb_p6->internal['prefix'] . 'options' );		
 
-		if($cb_p6->opt['delete_options_on_uninstall']=='yes')
+		if( is_array( $cb_p6->opt ) && isset( $cb_p6->opt['delete_options_on_uninstall'] ) && $cb_p6->opt['delete_options_on_uninstall']=='yes' )
 		{
 			$wpdb->query( $wpdb->prepare( "DELETE FROM " . $wpdb->options . " WHERE option_name LIKE %s", $cb_p6->internal['id'] . '_%' ) );
 		
 		}
 	
-		if($cb_p6->opt['delete_data_on_uninstall']=='yes')
+		if( is_array( $cb_p6->opt ) && isset( $cb_p6->opt['delete_data_on_uninstall'] ) && $cb_p6->opt['delete_data_on_uninstall']=='yes' )
 		{
 			
 			foreach($cb_p6->internal['tables'] as $key => $value)
