@@ -227,6 +227,7 @@ You may view your existing tickets via \'View Tickets\' or open a new ticket via
 	'admin_tab_quickstart' => 'Quickstart',
 	'admin_tab_post_button' => 'Post Button',
 	'admin_tab_sidebar_widgets' => 'Sidebar Widgets',
+	'admin_tab_providers' => 'Providers',
 	'admin_page_addons_explanation' => 'With these addons, you can extend functionality of your Help Desk',
 	'admin_page_addons_link' => 'You can follow announcements regarding these addons from our addons page',
 	'admin_page_addons_edd' => 'EDD Downloads Integration',

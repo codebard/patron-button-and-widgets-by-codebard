@@ -16,6 +16,8 @@ $this->opt = array_replace_recursive(
 			'open_new_window'=>'no',
 			'force_site_button'=>'no',
 			'old_button'=>'no',
+			'button_choice'=>'new',
+			'provider'=>'patreon',
 			'custom_button'=>'',
 			'new_window'=>'yes',
 		),
@@ -38,6 +40,20 @@ $this->opt = array_replace_recursive(
 			'message_font_size'=>'18px',	
 			'message_over_post_button_margin'=>'10px',
 			'button_margin'=>'10px',
+		),
+		'providers'=> array(
+			'kofi'=> array(
+				'site_account'=>'',
+				'button_label'=>'Support on Ko-fi',
+			),
+			'buymeacoffee'=> array(
+				'site_account'=>'',
+				'button_label'=>'Buy me a coffee',
+			),
+			'custom_url'=> array(
+				'url'=>'',
+				'button_label'=>'Support us',
+			),
 		),
 		'extras'=> array(
 				

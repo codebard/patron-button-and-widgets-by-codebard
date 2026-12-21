@@ -73,6 +73,9 @@ $this->internal = array_replace_recursive(
 				
 				
 			),
+			'providers'=>array(
+				
+			),
 			'languages'=>array(
 				
 				
