@@ -8,7 +8,7 @@ echo wp_kses($this->do_admin_settings_form_header($tab), $this->internal['form_k
 $providers = cb_p6_get_providers();
 ?>
 <h3>Support Platforms</h3>
-The Patreon button continues to use the existing settings on the Quickstart, Post Button and Sidebar Widgets tabs. Additional support platforms can each be shown alongside the Patreon button by turning them on below. Their settings are stored separately and do not change any Patreon settings.
+The Patreon button continues to use the existing settings on the Quickstart, Post Button and Sidebar Widgets tabs. Additional support platforms can each be shown by turning them on below. Their settings are stored separately and do not change any Patreon settings.
 <br><br>
 <?php
 foreach($providers as $provider_id => $provider)
@@ -37,7 +37,7 @@ $button_label = isset($this->opt['providers'][$provider_id]['button_label']) ? $
 $default_label = isset($provider['default_label']) ? $provider['default_label'] : '';
 ?>
 <h3><?php echo esc_html($provider['label']); ?></h3>
-Show <?php echo esc_html($provider['label']); ?> button alongside the Patreon button?
+Show <?php echo esc_html($provider['label']); ?> button?
 <br><br>
 Yes <input type="radio" name="opt[providers][<?php echo esc_attr($provider_id); ?>][show]" value="yes"<?php echo $show_yes; ?> aria-label="Yes">
 No <input type="radio" name="opt[providers][<?php echo esc_attr($provider_id); ?>][show]" value="no"<?php echo $show_no; ?> aria-label="No">

@@ -440,3 +440,35 @@
 	
 }
 
+.cb_p6_support_providers{
+	display:flex;
+	flex-wrap:wrap;
+	gap:8px;
+	align-items:center;
+	justify-content:center;
+	margin-top:6px;
+	margin-bottom:10px;
+}
+.cb_p6_support_providers.cb_p6_support_providers_align_flex-start{
+	justify-content:flex-start;
+}
+.cb_p6_support_providers.cb_p6_support_providers_align_flex-end{
+	justify-content:flex-end;
+}
+.cb_p6_support_providers.cb_p6_support_providers_align_center{
+	justify-content:center;
+}
+.cb_p6_support_button{
+	display:inline-block;
+	padding:10px 18px;
+	background:#222222;
+	color:#ffffff;
+	border-radius:6px;
+	text-decoration:none;
+	font-weight:bold;
+	line-height:1.2;
+}
+.cb_p6_support_button:hover{
+	color:#ffffff;
+	opacity:0.9;
+}

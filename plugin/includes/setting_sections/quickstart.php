@@ -134,15 +134,15 @@ echo wp_kses($this->do_admin_settings_form_header($tab), $this->internal['form_k
 			Choose which Patreon button to use. New installations use the new Patreon button by default. You can also choose one of the original Patreon buttons, or upload your own button below.
 			
 			<br><br>
-			<label><input type="radio" name="opt[<?php echo esc_attr($tab); ?>][button_choice]" value="new"<?php echo $button_choice_new; ?> aria-label="Use the new Patreon button"> Use the new Patreon button</label>
+			<label style="display:inline-block;margin-bottom:10px;"><input type="radio" name="opt[<?php echo esc_attr($tab); ?>][button_choice]" value="new"<?php echo $button_choice_new; ?> aria-label="Use the new Patreon button"> Use the new Patreon button</label>
 			<br>
 			<img src="<?php echo esc_url($this->internal['plugin_url'].'images/patreon_lockup_horizontal_black.png'); ?>" style="max-width:200px;height:auto;vertical-align:middle;" alt="New Patreon button preview">
 			<br><br>
-			<label><input type="radio" name="opt[<?php echo esc_attr($tab); ?>][button_choice]" value="become_a_patron"<?php echo $button_choice_become_a_patreon; ?> aria-label="Use the original Become a Patron button"> Use the original "Become a Patron" button</label>
+			<label style="display:inline-block;margin-bottom:10px;"><input type="radio" name="opt[<?php echo esc_attr($tab); ?>][button_choice]" value="become_a_patron"<?php echo $button_choice_become_a_patreon; ?> aria-label="Use the original Become a Patron button"> Use the original "Become a Patron" button</label>
 			<br>
 			<img src="<?php echo esc_url($this->internal['plugin_url'].'images/become_a_patron_button.png'); ?>" style="max-width:200px;height:auto;vertical-align:middle;" alt="Original Become a Patron button preview">
 			<br><br>
-			<label><input type="radio" name="opt[<?php echo esc_attr($tab); ?>][button_choice]" value="support_on_patreon"<?php echo $button_choice_support_on_patreon; ?> aria-label="Use the original Support on Patreon button"> Use the original "Support on Patreon" button</label>
+			<label style="display:inline-block;margin-bottom:10px;"><input type="radio" name="opt[<?php echo esc_attr($tab); ?>][button_choice]" value="support_on_patreon"<?php echo $button_choice_support_on_patreon; ?> aria-label="Use the original Support on Patreon button"> Use the original "Support on Patreon" button</label>
 			<br>
 			<img src="<?php echo esc_url($this->internal['plugin_url'].'images/patreon-medium-button.png'); ?>" style="max-width:200px;height:auto;vertical-align:middle;" alt="Original Support on Patreon button preview">
 			<br><br>
