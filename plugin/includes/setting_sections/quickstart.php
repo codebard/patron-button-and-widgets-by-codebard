@@ -19,6 +19,8 @@ echo wp_kses($this->do_admin_settings_form_header($tab), $this->internal['form_k
 		$button_choice_new = '';
 		$button_choice_become_a_patreon = '';
 		$button_choice_support_on_patreon = '';
+		$show_patreon_button_yes = '';
+		$show_patreon_button_no = '';
 
 
 		if(isset($this->opt[$tab]['open_new_window']) AND $this->opt[$tab]['open_new_window']=='yes')
@@ -73,6 +75,15 @@ echo wp_kses($this->do_admin_settings_form_header($tab), $this->internal['form_k
 		{
 			$button_choice_support_on_patreon = " CHECKED";
 		}
+
+		if(isset($this->opt[$tab]['show_patreon_button']) AND $this->opt[$tab]['show_patreon_button']=='no')
+		{
+			$show_patreon_button_no = " CHECKED";
+		}
+		else
+		{
+			$show_patreon_button_yes = " CHECKED";
+		}
 		
 		if(!isset($this->opt[$tab]['custom_button']))
 		{
@@ -95,6 +106,13 @@ echo wp_kses($this->do_admin_settings_form_header($tab), $this->internal['form_k
 			<input type="text" style="width : 500px" name="opt[<?php echo esc_attr($tab); ?>][site_account]" value="<?php echo esc_attr($this->opt[$tab]['site_account']); ?>"  aria-label="The Patreon account to use for the entire site">
 			
 			
+			<h3>Show Patreon Button</h3>
+			If set to 'No', Patreon buttons will not be shown. Buttons for other support platforms (such as Ko-fi) will still be shown if they are enabled in the Providers tab.
+			<br><br>
+			Yes <input type="radio" name="opt[<?php echo esc_attr($tab); ?>][show_patreon_button]" value="yes"<?php echo $show_patreon_button_yes; ?> aria-label="Yes">
+			No <input type="radio" name="opt[<?php echo esc_attr($tab); ?>][show_patreon_button]" value="no"<?php echo $show_patreon_button_no; ?> aria-label="No">
+			<br><br>
+
 			<h3>Open pages in new window?</h3>
 			If 'Yes', Your Patreon Profile will be opened in a new window when users click your Patreon Buttons.
 			

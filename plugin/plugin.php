@@ -156,7 +156,7 @@ class cb_p6_plugin extends cb_p6_core
 		global $post;
 	
 		
-		if(is_singular() AND isset($this->opt['post_button']['show_button_under_posts']) AND $this->opt['post_button']['show_button_under_posts']=='yes')
+		if(is_singular() AND (($this->show_patreon_button_p() AND isset($this->opt['post_button']['show_button_under_posts']) AND $this->opt['post_button']['show_button_under_posts']=='yes') OR $this->has_enabled_providers_p()))
 		{
 			
 			$wordpress_content = $this->append_to_content($wordpress_content,$this->opt['post_button']['append_to_content_order']);
@@ -598,27 +598,16 @@ class cb_p6_plugin extends cb_p6_core
 		$get_url=get_permalink();	
 		$append = '';
 		$append.='<div class="'.$this->internal['prefix'].'patreon_site_widget" style="text-align:'.esc_attr($this->opt['sidebar_widgets']['insert_text_align']).' !important;">';
+		$show_patreon_button = $this->show_patreon_button_p();
 
-		$provider_id = $this->get_selected_provider_p();
-
-		if($provider_id != 'patreon')
+		if(!$show_patreon_button AND !$this->has_enabled_providers_p())
 		{
-			$account = $this->get_provider_account_p($provider_id, 0);
-			$url = $this->make_provider_url($provider_id, $account, 'site_sidebar_widget');
-
-			if (filter_var($url, FILTER_VALIDATE_URL) === FALSE) {
-				if ( current_user_can( 'manage_options' ) ) {
-					$append .= 'Support button not appearing because the selected support platform has no valid URL or account saved - click <a href="'. esc_url( admin_url( 'admin.php?page=settings_cb_p6&cb_p6_tab=providers' ) ) .'">here</a> to save it. Only you as an admin can see this message.';
-				}
-			}
-			else {
-				$append .= $this->make_provider_button_html_p($provider_id, $url, ($this->opt['quickstart']['open_new_window']=='yes'), $this->opt['sidebar_widgets']['button_margin']);
-			}
-
-			$append.='</div>';
-
-			return $append;
+			return '';
 		}
+
+		if($show_patreon_button)
+		{
+
 		
 
 		if($this->opt['quickstart']['redirect_url']=='')
@@ -671,6 +660,9 @@ class cb_p6_plugin extends cb_p6_core
 		
 		$append.=$button;
 		
+		}
+
+		$append.=$this->render_enabled_providers_p('site_sidebar_widget', 0, $this->opt['sidebar_widgets']['insert_text_align']);
 		$append.='</div>';
 
 		return $append;	
@@ -710,9 +702,18 @@ class cb_p6_plugin extends cb_p6_core
 
 		// form array of items set to 1
 		$append='<div class="'.$this->internal['prefix'].'patreon_button" style="text-align:'.esc_attr($this->opt['post_button']['insert_text_align']).' !important;margin-top:'.esc_attr($this->opt['post_button']['insert_margin']).';margin-bottom:'.esc_attr($this->opt['post_button']['insert_margin']).';">';
+		if(!$this->show_patreon_button_p() AND !$this->has_enabled_providers_p())
+		{
+			return $content;
+		}
 			
 
 			
+		$show_patreon_button = (isset($this->opt['post_button']['show_button_under_posts']) AND $this->opt['post_button']['show_button_under_posts']=='yes' AND $this->show_patreon_button_p());
+
+		if($show_patreon_button)
+		{
+
 		if($this->opt['post_button']['show_message_over_post_button']=='yes')
 		{
 			$author_name=get_the_author_meta('display_name');
@@ -732,27 +733,6 @@ class cb_p6_plugin extends cb_p6_core
 		}
 			
 
-		$provider_id = $this->get_selected_provider_p();
-
-		if($provider_id != 'patreon')
-		{
-			$author_id=get_the_author_meta('ID');
-			$account = $this->get_provider_account_p($provider_id, $author_id);
-			$url = $this->make_provider_url($provider_id, $account, 'post_button');
-
-			if (filter_var($url, FILTER_VALIDATE_URL) === FALSE) {
-				if ( current_user_can( 'manage_options' ) ) {
-					$append .= 'Support button not appearing because the selected support platform has no valid URL or account saved - click <a href="'. esc_url( admin_url( 'admin.php?page=settings_cb_p6&cb_p6_tab=providers' ) ) .'">here</a> to save it. Only you as an admin can see this message.';
-				}
-			}
-			else {
-				$append .= $this->make_provider_button_html_p($provider_id, $url, (@$this->opt['quickstart']['open_new_window']=='yes'), $this->opt['sidebar_widgets']['button_margin']);
-			}
-
-			$append.='</div>';
-
-			return $content.$append;
-		}
 
 		$author_id=get_the_author_meta('ID');
 		$user=esc_attr( get_the_author_meta( $this->internal['prefix'].'patreon_user', $author_id ) );
@@ -814,6 +794,11 @@ class cb_p6_plugin extends cb_p6_core
 		}
 	
 			
+
+		}
+
+		$append.=$this->render_enabled_providers_p('post_button', get_the_author_meta('ID'), $this->opt['post_button']['insert_text_align']);
+
 		$append.='</div>';	
 		
 		return $content.$append;
@@ -833,30 +818,19 @@ class cb_p6_plugin extends cb_p6_core
 		$append='';
 		$append.='<div class="'.$this->internal['prefix'].'patreon_author_widget" style="text-align:'.esc_attr($this->opt['sidebar_widgets']['insert_text_align']).' !important;">';
 
-		$provider_id = $this->get_selected_provider_p();
-
-		if($provider_id != 'patreon')
-		{
-			$author_id=get_the_author_meta('ID');
-			$account = $this->get_provider_account_p($provider_id, $author_id);
-			$url = $this->make_provider_url($provider_id, $account, 'author_sidebar_widget');
-
-			if (filter_var($url, FILTER_VALIDATE_URL) === FALSE) {
-				if ( current_user_can( 'manage_options' ) ) {
-					$append .= 'Support button not appearing because the selected support platform has no valid URL or account saved - click <a href="'. esc_url( admin_url( 'admin.php?page=settings_cb_p6&cb_p6_tab=providers' ) ) .'">here</a> to save it. Only you as an admin can see this message.';
-				}
-			}
-			else {
-				$append .= $this->make_provider_button_html_p($provider_id, $url, ($this->opt['quickstart']['open_new_window']=='yes'), $this->opt['sidebar_widgets']['button_margin']);
-			}
-
-			$append.='</div>';
-
-			return $append;
-		}
 		
 
 		$author_id=get_the_author_meta('ID');
+
+		$show_patreon_button = $this->show_patreon_button_p();
+
+		if(!$show_patreon_button AND !$this->has_enabled_providers_p())
+		{
+			return '';
+		}
+
+		if($show_patreon_button)
+		{
 		
 		$user=esc_attr( get_the_author_meta( $this->internal['prefix'].'patreon_user', $author_id ) );
 
@@ -917,6 +891,9 @@ class cb_p6_plugin extends cb_p6_core
 	
 		$append.=$button;
 		
+		}
+
+		$append.=$this->render_enabled_providers_p('author_sidebar_widget', $author_id, $this->opt['sidebar_widgets']['insert_text_align']);
 		$append.='</div>';
 
 		return $append;
@@ -1043,16 +1020,101 @@ class cb_p6_plugin extends cb_p6_core
 
 		return false;
 	}
-	public function get_selected_provider_p()
+	public function show_patreon_button_p()
 	{
-		$provider_id = isset($this->opt['quickstart']['provider']) ? $this->opt['quickstart']['provider'] : 'patreon';
-
-		if($this->get_provider_p($provider_id) === false)
+		if(isset($this->opt['quickstart']['show_patreon_button']) AND $this->opt['quickstart']['show_patreon_button']=='no')
 		{
-			return 'patreon';
+			return false;
 		}
 
-		return $provider_id;
+		return true;
+	}
+
+	public function get_enabled_providers_p()
+	{
+		$providers = cb_p6_get_providers();
+
+		$enabled = array();
+
+		foreach($providers as $provider_id => $provider)
+		{
+			if($provider_id == 'patreon')
+			{
+				continue;
+			}
+
+			if(isset($this->opt['providers'][$provider_id]['show']) AND $this->opt['providers'][$provider_id]['show']=='yes')
+			{
+				$enabled[] = $provider_id;
+			}
+		}
+
+		return $enabled;
+	}
+	public function has_enabled_providers_p()
+	{
+		$enabled = $this->get_enabled_providers_p();
+
+		if(count($enabled) > 0)
+		{
+			return true;
+		}
+
+		return false;
+	}
+	public function render_enabled_providers_p($context, $author_id = 0, $align = 'center')
+	{
+		$providers = cb_p6_get_providers();
+
+		$enabled = $this->get_enabled_providers_p();
+
+		if(count($enabled) < 1)
+		{
+			return '';
+		}
+
+		$new_window = ($this->opt['quickstart']['open_new_window']=='yes');
+
+		$justify = 'center';
+
+		if($align == 'left')
+		{
+			$justify = 'flex-start';
+		}
+		elseif($align == 'right')
+		{
+			$justify = 'flex-end';
+		}
+
+		$buttons = '';
+
+		foreach($enabled as $provider_id)
+		{
+			$account = $this->get_provider_account_p($provider_id, $author_id);
+
+			$url = $this->make_provider_url($provider_id, $account, $context);
+
+			if (filter_var($url, FILTER_VALIDATE_URL) === FALSE) {
+
+				if ( current_user_can( 'manage_options' ) ) {
+
+					$provider_label = isset($providers[$provider_id]['label']) ? $providers[$provider_id]['label'] : $provider_id;
+
+					$buttons .= $provider_label.' button not appearing because it has no valid URL or account saved - click <a href="'. esc_url( admin_url( 'admin.php?page=settings_cb_p6&cb_p6_tab=providers' ) ) .'">here</a> to save it. Only you as an admin can see this message.';
+				}
+
+				continue;
+			}
+
+			$buttons .= $this->make_provider_button_html_p($provider_id, $url, $new_window, '0');
+		}
+
+		if($buttons == '')
+		{
+			return '';
+		}
+
+		return '<div class="'.$this->internal['prefix'].'support_providers" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:'.$justify.';margin-top:10px;margin-bottom:10px;">'.$buttons.'</div>';
 	}
 	public function get_provider_account_p($provider_id, $author_id = 0)
 	{
