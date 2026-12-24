@@ -45,8 +45,8 @@ else
 	
 	<div style="font-size:150%;font-weight:bold;margin-top:30px;margin-bottom:15px;display:inline-table;width:100%;">Now if you wish, you can: 
 <br><br> <a href="<?php echo esc_url($this->internal['admin_url']); ?>widgets.php" target="_blank">Put Patreon Widgets to your Sidebar</a>
-<br><br> <a href="<?php echo esc_url($this->internal['admin_url'].'admin.php?page=settings_'.$this->internal['id']); ?>" target="_blank">Customize Your Buttons, Button Messages and their features</a>
-<br><br> <a href="<?php echo esc_url($this->internal['admin_url'].'admin.php?page=settings_'.$this->internal['id']); ?>&<?php echo esc_attr($this->internal['prefix']);?>tab=extras" target="_blank">Check out Extras</a></div>
+<br><br> <a href="<?php echo esc_url($this->internal['admin_url'].'admin.php?page=settings_'.$this->internal['id']); ?>" target="_blank">Choose which buttons to use and customize them, the button messages and their features</a>
+</div>
 
 	<div style="font-size:200%;font-weight:bold;margin-top:10px;margin-bottom:15px;display:inline-table;width:100%;line-height: 1;">And, Upgrade to Member Plugin Pro to get most out of your Patreon and increase your pledges!</div>
 	<div style="font-size:150%;font-weight:bold;margin-top:0px;margin-bottom:15px;display:inline-table;width:100%;line-height: 1;">
