@@ -56,6 +56,8 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
 	<div style="font-size:125%;font-weight:bold;margin-top:30px;margin-bottom:15px;display:inline-table;width:100%;">If you don't know how to do that, <a href="https://codebard.com/patreon-button-and-plugin-how-to-find-your-profile-address-or-account-name" target="_blank">click here to read the guide</a> - its easy!</div>
 
+	<div style="font-size:110%;font-weight:bold;margin-top:8px;margin-bottom:15px;display:inline-table;width:100%;color:#555555;">Note: You can turn on and configure Ko-fi, Buy Me a Coffee and custom link buttons later in the plugin settings (Providers tab) and decide which of them to use.</div>
+
 	</div>
 	
 <?php
