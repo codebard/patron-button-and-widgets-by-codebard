@@ -242,6 +242,11 @@ class cb_p6_plugin extends cb_p6_core
 	public function enqueue_frontend_styles_p()
 	{
 		wp_enqueue_style( $this->internal['id'].'-css-main', $this->internal['template_url'].'/'.$this->opt['template'].'/style.css', false, $this->internal['version'] );
+
+		if(function_exists('wp_add_inline_style'))
+		{
+			wp_add_inline_style( $this->internal['id'].'-css-main', '.'.esc_attr($this->internal['prefix'].'patreon_button_new').'{display:inline-block;line-height:0;}'.'.'.esc_attr($this->internal['prefix'].'patreon_button_new').' img{display:block;background-color:'.esc_attr($this->get_new_button_bg_color_p()).';}' );
+		}
 	}
 	public function enqueue_admin_styles_p()
 	{
@@ -974,7 +979,7 @@ class cb_p6_plugin extends cb_p6_core
 				$max_width = $quickstart['custom_button_width'];
 			}
 
-			return array('image' => $quickstart['custom_button'], 'max_width' => $max_width);
+			return array('image' => $quickstart['custom_button'], 'max_width' => $max_width, 'choice' => 'custom');
 		}
 
 		$button_choice = '';
@@ -999,15 +1004,15 @@ class cb_p6_plugin extends cb_p6_core
 
 		if($button_choice == 'new')
 		{
-			return array('image' => $this->internal['plugin_url'].'images/'."patreon_lockup_horizontal_black.png", 'max_width' => $max_width);
+			return array('image' => $this->internal['plugin_url'].'images/'."patreon_lockup_horizontal_black_padded.png", 'max_width' => $max_width, 'choice' => 'new');
 		}
 
 		if($button_choice == 'support_on_patreon')
 		{
-			return array('image' => $this->internal['plugin_url'].'images/'."patreon-medium-button.png", 'max_width' => $max_width);
+			return array('image' => $this->internal['plugin_url'].'images/'."patreon-medium-button.png", 'max_width' => $max_width, 'choice' => 'support_on_patreon');
 		}
 
-		return array('image' => $this->internal['plugin_url'].'images/'."become_a_patron_button.png", 'max_width' => $max_width);
+		return array('image' => $this->internal['plugin_url'].'images/'."become_a_patron_button.png", 'max_width' => $max_width, 'choice' => 'become_a_patreon');
 	}
 	public function get_provider_p($provider_id)
 	{
@@ -1028,6 +1033,27 @@ class cb_p6_plugin extends cb_p6_core
 		}
 
 		return true;
+	}
+	public function get_new_button_bg_color_p()
+	{
+		$color = isset($this->opt['quickstart']['new_button_bg_color']) ? trim($this->opt['quickstart']['new_button_bg_color']) : '';
+
+		if($color == '')
+		{
+			return '#ffffff';
+		}
+
+		if(preg_match('/^#?[0-9a-fA-F]{3,8}$/', $color))
+		{
+			if(substr($color, 0, 1) != '#')
+			{
+				$color = '#'.$color;
+			}
+
+			return $color;
+		}
+
+		return '#ffffff';
 	}
 
 	public function get_enabled_providers_p()
@@ -1254,7 +1280,18 @@ class cb_p6_plugin extends cb_p6_core
 		
 		}
 		
-		return '<a rel="nofollow"'.$new_window.' href="'.esc_url($url).'" aria-label="Click to become a patron at Patreon!"><img style="margin-top: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';margin-bottom: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';max-width:'.esc_attr($max_width).'px;width:100%;height:auto;" src="'.esc_url($button).'" alt="Become a patron at Patreon!"></a>';
+		$button_link_class = '';
+		$button_img_style = '';
+
+		$selected_button = $this->get_selected_button_p();
+
+		if(isset($selected_button['choice']) AND $selected_button['choice'] == 'new')
+		{
+			$button_link_class = ' class="'.$this->internal['prefix'].'patreon_button_new"';
+			$button_img_style = 'display:block;background-color:'.esc_attr($this->get_new_button_bg_color_p()).';';
+		}
+
+		return '<a rel="nofollow"'.$new_window.' href="'.esc_url($url).'"'.$button_link_class.' aria-label="Click to become a patron at Patreon!"><img style="'.$button_img_style.'margin-top: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';margin-bottom: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';max-width:'.esc_attr($max_width).'px;width:100%;height:auto;" src="'.esc_url($button).'" alt="Become a patron at Patreon!"></a>';
 		
 		
 	}
@@ -1271,7 +1308,18 @@ class cb_p6_plugin extends cb_p6_core
 		
 		}
 		
-		return '<a rel="nofollow"'.$new_window.' href="'.esc_url($url).'" aria-label="Click to become a patron at Patreon!"><img style="margin-top: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';margin-bottom: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';max-width:'.esc_attr($max_width).'px;width:100%;height:auto;" src="'.esc_url($button).'" alt="Become a patron at Patreon!"></a>';
+		$button_link_class = '';
+		$button_img_style = '';
+
+		$selected_button = $this->get_selected_button_p();
+
+		if(isset($selected_button['choice']) AND $selected_button['choice'] == 'new')
+		{
+			$button_link_class = ' class="'.$this->internal['prefix'].'patreon_button_new"';
+			$button_img_style = 'display:block;background-color:'.esc_attr($this->get_new_button_bg_color_p()).';';
+		}
+
+		return '<a rel="nofollow"'.$new_window.' href="'.esc_url($url).'"'.$button_link_class.' aria-label="Click to become a patron at Patreon!"><img style="'.$button_img_style.'margin-top: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';margin-bottom: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';max-width:'.esc_attr($max_width).'px;width:100%;height:auto;" src="'.esc_url($button).'" alt="Become a patron at Patreon!"></a>';
 		
 		
 	}

@@ -84,6 +84,24 @@ echo wp_kses($this->do_admin_settings_form_header($tab), $this->internal['form_k
 		{
 			$show_patreon_button_yes = " CHECKED";
 		}
+
+		$new_button_bg_color = isset($this->opt[$tab]['new_button_bg_color']) ? trim($this->opt[$tab]['new_button_bg_color']) : '';
+		if($new_button_bg_color == '')
+		{
+			$new_button_bg_color = '#ffffff';
+		}
+		if(preg_match('/^#?([0-9a-fA-F]{3})$/', $new_button_bg_color, $color_matches))
+		{
+			$new_button_bg_color = '#'.$color_matches[1][0].$color_matches[1][0].$color_matches[1][1].$color_matches[1][1].$color_matches[1][2].$color_matches[1][2];
+		}
+		elseif(preg_match('/^[0-9a-fA-F]{6}$/', $new_button_bg_color))
+		{
+			$new_button_bg_color = '#'.$new_button_bg_color;
+		}
+		elseif(!preg_match('/^#[0-9a-fA-F]{6}$/', $new_button_bg_color))
+		{
+			$new_button_bg_color = '#ffffff';
+		}
 		
 		if(!isset($this->opt[$tab]['custom_button']))
 		{
@@ -136,7 +154,7 @@ echo wp_kses($this->do_admin_settings_form_header($tab), $this->internal['form_k
 			<br><br>
 			<label style="display:inline-block;margin-bottom:10px;"><input type="radio" name="opt[<?php echo esc_attr($tab); ?>][button_choice]" value="new"<?php echo $button_choice_new; ?> aria-label="Use the new Patreon button"> Use the new Patreon button</label>
 			<br>
-			<img src="<?php echo esc_url($this->internal['plugin_url'].'images/patreon_lockup_horizontal_black.png'); ?>" style="max-width:200px;height:auto;vertical-align:middle;" alt="New Patreon button preview">
+			<img src="<?php echo esc_url($this->internal['plugin_url'].'images/patreon_lockup_horizontal_black_padded.png'); ?>" style="max-width:200px;height:auto;vertical-align:middle;background-color:<?php echo esc_attr($new_button_bg_color); ?>;" alt="New Patreon button preview">
 			<br><br>
 			<label style="display:inline-block;margin-bottom:10px;"><input type="radio" name="opt[<?php echo esc_attr($tab); ?>][button_choice]" value="become_a_patron"<?php echo $button_choice_become_a_patreon; ?> aria-label="Use the original Become a Patron button"> Use the original "Become a Patron" button</label>
 			<br>
@@ -145,6 +163,11 @@ echo wp_kses($this->do_admin_settings_form_header($tab), $this->internal['form_k
 			<label style="display:inline-block;margin-bottom:10px;"><input type="radio" name="opt[<?php echo esc_attr($tab); ?>][button_choice]" value="support_on_patreon"<?php echo $button_choice_support_on_patreon; ?> aria-label="Use the original Support on Patreon button"> Use the original "Support on Patreon" button</label>
 			<br>
 			<img src="<?php echo esc_url($this->internal['plugin_url'].'images/patreon-medium-button.png'); ?>" style="max-width:200px;height:auto;vertical-align:middle;" alt="Original Support on Patreon button preview">
+			<br><br>
+			<h3>New Patreon Button Background Color</h3>
+			Choose a background color for the new Patreon button. The default is white (#ffffff).
+			<br><br>
+			<input type="color" name="opt[<?php echo esc_attr($tab); ?>][new_button_bg_color]" value="<?php echo esc_attr($new_button_bg_color); ?>" aria-label="New Patreon button background color">
 			<br><br>
 			<h3>Use a custom Button</h3>
 			A custom button takes precedence over the Patreon buttons above. You can use a custom image for your button! Just click on below field to be taken to your WordPress media library to select your button or upload a new button and select that one. After selecting your button, save options and your new custom button will be made active.

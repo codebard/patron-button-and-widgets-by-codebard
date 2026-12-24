@@ -17,6 +17,7 @@ $this->opt = array_replace_recursive(
 			'force_site_button'=>'no',
 			'old_button'=>'no',
 			'button_choice'=>'new',
+			'new_button_bg_color'=>'#ffffff',
 			'show_patreon_button'=>'yes',
 			'custom_button'=>'',
 			'new_window'=>'yes',
