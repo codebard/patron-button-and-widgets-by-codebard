@@ -245,7 +245,7 @@ class cb_p6_plugin extends cb_p6_core
 
 		if(function_exists('wp_add_inline_style'))
 		{
-			wp_add_inline_style( $this->internal['id'].'-css-main', '.'.esc_attr($this->internal['prefix'].'patreon_button_new').'{display:inline-block;line-height:0;}'.'.'.esc_attr($this->internal['prefix'].'patreon_button_new').' img{display:block;background-color:'.esc_attr($this->get_new_button_bg_color_p()).';}' );
+			wp_add_inline_style( $this->internal['id'].'-css-main', '.'.esc_attr($this->internal['prefix'].'patreon_button_link').'{display:inline-block;line-height:0;}'.'.'.esc_attr($this->internal['prefix'].'patreon_button_link').' img{display:block;}'.'.'.esc_attr($this->internal['prefix'].'patreon_button_new').'{display:inline-block;line-height:0;}'.'.'.esc_attr($this->internal['prefix'].'patreon_button_new').' img{display:block;background-color:'.esc_attr($this->get_new_button_bg_color_p()).';}' );
 		}
 	}
 	public function enqueue_admin_styles_p()
@@ -716,10 +716,11 @@ class cb_p6_plugin extends cb_p6_core
 			
 		$show_patreon_button = (isset($this->opt['post_button']['show_button_under_posts']) AND $this->opt['post_button']['show_button_under_posts']=='yes' AND $this->show_patreon_button_p());
 
-		if($show_patreon_button)
-		{
+		$author_id=get_the_author_meta('ID');
 
-		if($this->opt['post_button']['show_message_over_post_button']=='yes')
+		$providers_output = $this->render_enabled_providers_p('post_button', $author_id, $this->opt['post_button']['insert_text_align']);
+
+		if($this->opt['post_button']['show_message_over_post_button']=='yes' AND ($show_patreon_button OR $providers_output != ''))
 		{
 			$author_name=get_the_author_meta('display_name');
 
@@ -730,16 +731,14 @@ class cb_p6_plugin extends cb_p6_core
 			}	
 
 			$insert_message=str_replace('{authorname}',$author_name,$this->opt['post_button']['message_over_post_button']);
-				
-				
+
+			$insert_message=$this->get_provider_support_message_p($insert_message);
+
 			$append.='<div class="'.$this->internal['prefix'].'message_over_post_button" style="font-size:'.esc_attr($this->opt['post_button']['message_over_post_button_font_size']).';margin-top:'.esc_attr($this->opt['post_button']['message_over_post_button_margin']).';margin-bottom:'.esc_attr($this->opt['post_button']['message_over_post_button_margin']).';">'.wp_kses_post($insert_message).'</div>';
-				
-			
 		}
-			
 
-
-		$author_id=get_the_author_meta('ID');
+		if($show_patreon_button)
+		{
 		$user=esc_attr( get_the_author_meta( $this->internal['prefix'].'patreon_user', $author_id ) );
 		
 		
@@ -802,7 +801,7 @@ class cb_p6_plugin extends cb_p6_core
 
 		}
 
-		$append.=$this->render_enabled_providers_p('post_button', get_the_author_meta('ID'), $this->opt['post_button']['insert_text_align']);
+		$append.=$providers_output;
 
 		$append.='</div>';	
 		
@@ -923,6 +922,7 @@ class cb_p6_plugin extends cb_p6_core
 			$author_name=get_the_author_meta('display_name');
 			$message=str_replace('{authorname}',$author_name,$message);
 		}
+		$message=$this->get_provider_support_message_p($message);
 		return $message;			
 		
 	}
@@ -945,6 +945,7 @@ class cb_p6_plugin extends cb_p6_core
 				$message=str_replace('{authorname}',$author_name,$message);
 			}			
 				
+			$message=$this->get_provider_support_message_p($message);
 			return $message;
 		}
 		
@@ -959,6 +960,7 @@ class cb_p6_plugin extends cb_p6_core
 		$message=str_replace('{sitename}',$site_name,$message);			
 						
 		
+		$message=$this->get_provider_support_message_p($message);
 		return $message;			
 		
 	}
@@ -1087,6 +1089,25 @@ class cb_p6_plugin extends cb_p6_core
 		}
 
 		return false;
+	}
+	public function get_provider_support_message_p($message)
+	{
+		// When any non-Patreon provider is enabled, the support messages should not single out Patreon.
+		// This covers extra providers shown next to Patreon as well as Patreon being disabled in favor of other providers.
+
+		if(!is_string($message) OR !$this->has_enabled_providers_p())
+		{
+			return $message;
+		}
+
+		$stripped = preg_replace('/(?:\s|&nbsp;|\x{00A0})+on(?:\s|&nbsp;|\x{00A0})+patreon\b/iu', '', $message);
+
+		if($stripped === null)
+		{
+			return $message;
+		}
+
+		return $stripped;
 	}
 	public function render_enabled_providers_p($context, $author_id = 0, $align = 'center')
 	{
@@ -1324,16 +1345,18 @@ class cb_p6_plugin extends cb_p6_core
 		
 		}
 		
-		$button_link_class = '';
+		$button_link_classes = array($this->internal['prefix'].'patreon_button_link');
 		$button_img_style = '';
 
 		$selected_button = $this->get_selected_button_p();
 
 		if(isset($selected_button['choice']) AND $selected_button['choice'] == 'new')
 		{
-			$button_link_class = ' class="'.$this->internal['prefix'].'patreon_button_new"';
+			$button_link_classes[] = $this->internal['prefix'].'patreon_button_new';
 			$button_img_style = 'display:block;background-color:'.esc_attr($this->get_new_button_bg_color_p()).';';
 		}
+
+		$button_link_class = ' class="'.esc_attr(implode(' ', $button_link_classes)).'"';
 
 		return '<a rel="nofollow"'.$new_window.' href="'.esc_url($url).'"'.$button_link_class.' aria-label="Click to become a patron at Patreon!"><img style="'.$button_img_style.'margin-top: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';margin-bottom: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';max-width:'.esc_attr($max_width).'px;width:100%;height:auto;" src="'.esc_url($button).'" alt="Become a patron at Patreon!"></a>';
 		
@@ -1352,16 +1375,18 @@ class cb_p6_plugin extends cb_p6_core
 		
 		}
 		
-		$button_link_class = '';
+		$button_link_classes = array($this->internal['prefix'].'patreon_button_link');
 		$button_img_style = '';
 
 		$selected_button = $this->get_selected_button_p();
 
 		if(isset($selected_button['choice']) AND $selected_button['choice'] == 'new')
 		{
-			$button_link_class = ' class="'.$this->internal['prefix'].'patreon_button_new"';
+			$button_link_classes[] = $this->internal['prefix'].'patreon_button_new';
 			$button_img_style = 'display:block;background-color:'.esc_attr($this->get_new_button_bg_color_p()).';';
 		}
+
+		$button_link_class = ' class="'.esc_attr(implode(' ', $button_link_classes)).'"';
 
 		return '<a rel="nofollow"'.$new_window.' href="'.esc_url($url).'"'.$button_link_class.' aria-label="Click to become a patron at Patreon!"><img style="'.$button_img_style.'margin-top: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';margin-bottom: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';max-width:'.esc_attr($max_width).'px;width:100%;height:auto;" src="'.esc_url($button).'" alt="Become a patron at Patreon!"></a>';
 		

@@ -483,3 +483,10 @@
 	max-width:200px;
 	height:auto;
 }
+.cb_p6_patreon_button_link{
+	display:inline-block;
+	line-height:0;
+}
+.cb_p6_patreon_button_link img{
+	display:block;
+}
