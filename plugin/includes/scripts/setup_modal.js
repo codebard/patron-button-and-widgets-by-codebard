@@ -1,16 +1,35 @@
- jQuery(document).ready(function(){
-      jQuery('#cb_p6_setup_modal').dialog({
-		      title: 'Let\'s get started',
-			      dialogClass: 'wp-dialog',
-           autoOpen: true, //FALSE if you open the dialog with, for example, a button click
-           modal: true,
-		   width: 'auto',
-    resizable: true,
-    closeOnEscape: true,
-	position: {
-      my: "center",
-      at: "center",
-      of: window
-    }, 
-      });
- });
+document.addEventListener('DOMContentLoaded', function () {
+    var modal = document.getElementById('cb_p6_setup_modal');
+
+    if (!modal) {
+        return;
+    }
+
+    var close_button = modal.querySelector('.cb_p6_setup_modal_close');
+
+    if (close_button) {
+        close_button.addEventListener('click', function () {
+            if (typeof modal.close === 'function') {
+                modal.close();
+            } else {
+                modal.removeAttribute('open');
+            }
+        });
+    }
+
+    modal.addEventListener('click', function (event) {
+        if (event.target === modal) {
+            if (typeof modal.close === 'function') {
+                modal.close();
+            } else {
+                modal.removeAttribute('open');
+            }
+        }
+    });
+
+    if (typeof modal.showModal === 'function') {
+        modal.showModal();
+    } else {
+        modal.setAttribute('open', 'open');
+    }
+});

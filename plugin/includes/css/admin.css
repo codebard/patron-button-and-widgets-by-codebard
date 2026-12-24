@@ -405,8 +405,43 @@ font-weight:bold;
 
 
 #cb_p6_setup_modal{
-	
-	display:none;
+
+position: fixed;
+inset: 0;
+margin: auto;
+width: calc(100% - 40px);
+max-width: 800px;
+max-height: calc(100% - 60px);
+overflow: auto;
+box-sizing: border-box;
+padding: 25px 30px;
+border: 1px solid #c3c4c7;
+border-radius: 4px;
+background: #ffffff;
+color: #1d2327;
+box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+#cb_p6_setup_modal::backdrop{
+background: rgba(0, 0, 0, 0.65);
+}
+
+#cb_p6_setup_modal .cb_p6_setup_modal_close{
+position: absolute;
+top: 6px;
+right: 10px;
+padding: 2px 8px;
+border: 0;
+background: transparent;
+color: #50575e;
+font-size: 28px;
+line-height: 1;
+cursor: pointer;
+}
+
+#cb_p6_setup_modal .cb_p6_setup_modal_close:hover,
+#cb_p6_setup_modal .cb_p6_setup_modal_close:focus{
+color: #135e96;
 }
 
 #cb_p6_pro_pitch_modal{

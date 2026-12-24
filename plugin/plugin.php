@@ -1389,8 +1389,12 @@ class cb_p6_plugin extends cb_p6_core
 		$this->opt['queue_modal']=$modal;
 		$this->update_opt();
 
-		wp_enqueue_script( 'jquery-ui-dialog' ); 
-		wp_enqueue_style( 'wp-jquery-ui-dialog' );
+		// The setup modal uses the native HTML dialog element and vanilla JS.
+		if($modal != 'setup')
+		{
+			wp_enqueue_script( 'jquery-ui-dialog' );
+			wp_enqueue_style( 'wp-jquery-ui-dialog' );
+		}
 		
 		wp_enqueue_script( $this->internal['id'].'-js-'.$modal, $this->internal['plugin_url'].'plugin/includes/scripts/'.$modal.'_modal.js' );
 	

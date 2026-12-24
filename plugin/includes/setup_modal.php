@@ -4,7 +4,12 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
 ?>
 
-<div class="<?php echo esc_attr($this->internal['prefix']);?>setup_modal" <?php if(!isset($_REQUEST['setup_stage'])){ ?> id="<?php echo esc_attr($this->internal['prefix']);?>setup_modal" <?php } ?>>
+<?php if(!isset($_REQUEST['setup_stage'])){ ?>
+<dialog class="<?php echo esc_attr($this->internal['prefix']);?>setup_modal" id="<?php echo esc_attr($this->internal['prefix']);?>setup_modal" aria-label="Patreon Button & Plugin setup">
+	<button type="button" class="<?php echo esc_attr($this->internal['prefix']);?>setup_modal_close" aria-label="Close">&times;</button>
+<?php } else { ?>
+<div class="<?php echo esc_attr($this->internal['prefix']);?>setup_modal">
+<?php } ?>
 
 	<div style="font-size:175%;font-weight:bold;margin-top:30px;display:inline-table;width:100%;">Patreon Button & Plugin by <a href="https://codebard.com" target="_blank"><img src="<?php echo esc_url($this->internal['plugin_url']); ?>images/codebard_very_small.png"></a> is almost ready!</div>
 
@@ -46,7 +51,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 	
 		<?php $site_account = isset($_REQUEST['site_account']) ? sanitize_text_field($_REQUEST['site_account']) : ''; ?>
 		<input type="text" style="max-width : 700px;width:100%;font-size:150%;" name="site_account" id="site_account_setup" value="<?php echo esc_attr($site_account); ?>"  onfocus="if(this.value == '<?php echo esc_js($site_account); ?>') {this.value=''}" onblur="if(this.value == ''){this.value ='<?php echo esc_js($site_account); ?>'}">
-		<input type="submit" style="font-size:150%;" value="	Save!	">
+		<input type="submit" style="font-size:150%;margin-top:8px;" value="	Save!	">
 
 
 	<input type="hidden" name="<?php echo esc_attr($this->internal['id']);?>_action" value="dud">
@@ -58,8 +63,12 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
 	<div style="font-size:110%;font-weight:bold;margin-top:8px;margin-bottom:15px;display:inline-table;width:100%;color:#555555;">Note: You can turn on and configure Ko-fi, Buy Me a Coffee and custom link buttons later in the plugin settings (Providers tab) and decide which of them to use.</div>
 
-	</div>
-	
+<?php if(!isset($_REQUEST['setup_stage'])){ ?>
+</dialog>
+<?php } else { ?>
+</div>
+<?php } ?>
+
 <?php
 
 
