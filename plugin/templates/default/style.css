@@ -490,3 +490,15 @@
 .cb_p6_patreon_button_link img{
 	display:block;
 }
+.cb_p6_support_block{
+	display:block;
+}
+.cb_p6_support_block_align_left{
+	text-align:left;
+}
+.cb_p6_support_block_align_center{
+	text-align:center;
+}
+.cb_p6_support_block_align_right{
+	text-align:right;
+}

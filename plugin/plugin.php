@@ -92,6 +92,14 @@ class cb_p6_plugin extends cb_p6_core
 
 		add_action( 'personal_options_update', array(&$this, 'save_custom_user_field') );
 		add_action( 'edit_user_profile_update', array(&$this, 'save_custom_user_field') );
+
+		// Register the support buttons block for the block editor and block themes.
+
+		$this->register_support_buttons_block_p();
+
+		// Make the frontend stylesheet available in the block editor canvas as well.
+
+		add_action( 'enqueue_block_assets', array(&$this, 'enqueue_frontend_styles'));
 		
 		
 		
@@ -241,6 +249,13 @@ class cb_p6_plugin extends cb_p6_core
 	}
 	public function enqueue_frontend_styles_p()
 	{
+		if(isset($this->internal['frontend_styles_enqueued']) AND $this->internal['frontend_styles_enqueued'])
+		{
+			return;
+		}
+
+		$this->internal['frontend_styles_enqueued'] = true;
+
 		wp_enqueue_style( $this->internal['id'].'-css-main', $this->internal['template_url'].'/'.$this->opt['template'].'/style.css', false, $this->internal['version'] );
 
 		if(function_exists('wp_add_inline_style'))
@@ -1162,6 +1177,243 @@ class cb_p6_plugin extends cb_p6_core
 		}
 
 		return '<div class="'.$this->internal['prefix'].'support_providers '.$this->internal['prefix'].'support_providers_align_'.esc_attr($justify).'" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:'.$justify.';margin-top:6px;margin-bottom:10px;">'.$buttons.'</div>';
+	}
+	public function register_support_buttons_block_p()
+	{
+		if(!function_exists('register_block_type'))
+		{
+			return;
+		}
+
+		$script_handle = $this->internal['id'].'-block-support-buttons';
+
+		$script_deps = array('wp-blocks', 'wp-element', 'wp-i18n', 'wp-components', 'wp-block-editor');
+
+		if(function_exists('wp_script_is') AND wp_script_is('wp-server-side-render', 'registered'))
+		{
+			$script_deps[] = 'wp-server-side-render';
+		}
+
+		if(function_exists('wp_register_script'))
+		{
+			wp_register_script(
+				$script_handle,
+				$this->internal['plugin_url'].'plugin/includes/blocks/support-buttons/index.js',
+				$script_deps,
+				$this->internal['version'],
+				true
+			);
+
+			if(function_exists('wp_localize_script'))
+			{
+				$default_message = isset($this->opt['post_button']['message_over_post_button']) ? $this->opt['post_button']['message_over_post_button'] : '';
+
+				wp_localize_script($script_handle, 'cbP6SupportButtonsBlock', array(
+					'defaultMessage' => $default_message,
+				));
+			}
+		}
+
+		register_block_type('cb-p6/support-buttons', array(
+			'editor_script' => $script_handle,
+			'render_callback' => array(&$this, 'render_support_buttons_block_p'),
+			'attributes' => array(
+				'align' => array('type' => 'string', 'default' => 'center'),
+				'source' => array('type' => 'string', 'default' => 'site'),
+				'showMessage' => array('type' => 'string', 'default' => 'inherit'),
+				'message' => array('type' => 'string', 'default' => ''),
+			),
+		));
+	}
+	public function render_support_buttons_block_p($attributes = array(), $content = '', $block = null)
+	{
+		$attributes = is_array($attributes) ? $attributes : array();
+
+		$align = isset($attributes['align']) ? sanitize_text_field($attributes['align']) : 'center';
+		if(!in_array($align, array('left', 'center', 'right'), true))
+		{
+			$align = 'center';
+		}
+
+		$source = isset($attributes['source']) ? sanitize_text_field($attributes['source']) : 'site';
+		if(!in_array($source, array('site', 'post_author'), true))
+		{
+			$source = 'site';
+		}
+
+		$show_message = isset($attributes['showMessage']) ? $attributes['showMessage'] : 'inherit';
+		if(is_bool($show_message))
+		{
+			$show_message = $show_message ? 'yes' : 'no';
+		}
+		else
+		{
+			$show_message = sanitize_text_field($show_message);
+		}
+		if(!in_array($show_message, array('inherit', 'yes', 'no'), true))
+		{
+			$show_message = 'inherit';
+		}
+
+		$message_override = isset($attributes['message']) ? trim(sanitize_text_field($attributes['message'])) : '';
+
+		$force_site_button = (isset($this->opt['quickstart']['force_site_button']) AND $this->opt['quickstart']['force_site_button']=='yes');
+
+		$author_id = 0;
+
+		if($source == 'post_author' AND !$force_site_button)
+		{
+			$post = function_exists('get_post') ? get_post() : null;
+			if(is_object($post) AND isset($post->post_author))
+			{
+				$author_id = (int) $post->post_author;
+			}
+		}
+
+		$patreon_output = '';
+
+		if($this->show_patreon_button_p())
+		{
+			$user = '';
+
+			if($author_id)
+			{
+				$user = get_the_author_meta($this->internal['prefix'].'patreon_user', $author_id);
+
+				if($force_site_button OR $user=='')
+				{
+					$user = $this->opt['quickstart']['site_account'];
+				}
+			}
+			else
+			{
+				$user = $this->opt['quickstart']['site_account'];
+			}
+
+			if(trim((string) $user)=='')
+			{
+				$url = '';
+			}
+			else
+			{
+				$url = $this->make_to_patreon_url($user, 'support_block');
+			}
+
+			$selected_button = $this->get_selected_button_p();
+			$button = $selected_button['image'];
+			$max_width = $selected_button['max_width'];
+
+			$new_window = (isset($this->opt['quickstart']['open_new_window']) AND $this->opt['quickstart']['open_new_window']=='yes');
+
+			if(filter_var($url, FILTER_VALIDATE_URL) === FALSE)
+			{
+				if(current_user_can('manage_options'))
+				{
+					if($author_id)
+					{
+						$patreon_output = 'This author has to set his or her Patreon vanity profile name in his profile before widget can link to his profile. Additionally we can\'t show the site Patreon profile link in its place either because have not saved site profile url in Button settings - either one of them must be saved for the widget to show the link - click <a href="'. esc_url( admin_url( 'admin.php?page=settings_cb_p6&cb_p6_tab=quickstart' ) ) .'">here</a> to save site profile name for site\'s Patreon. Only you as an admin can see this message.';
+					}
+					else
+					{
+						$patreon_output = 'Patreon button not appearing because you have not saved your profile url in Button settings - click <a href="'. esc_url( admin_url( 'admin.php?page=settings_cb_p6&cb_p6_tab=quickstart' ) ) .'">here</a> to save it. Only you as an admin can see this message.';
+					}
+				}
+			}
+			else
+			{
+				if($author_id)
+				{
+					$patreon_output = $this->make_to_patreon_link_to_profile($url, $button, $this->opt['sidebar_widgets']['button_margin'], $max_width, $new_window);
+				}
+				else
+				{
+					$patreon_output = $this->make_to_patreon_link($url, $button, $this->opt['sidebar_widgets']['button_margin'], $max_width, $new_window);
+				}
+			}
+		}
+
+		$providers_output = $this->render_enabled_providers_p('support_block', $author_id, $align);
+
+		$wrapper_class = $this->internal['prefix'].'support_block '.$this->internal['prefix'].'support_block_align_'.$align;
+
+		$wrapper_attrs = array(
+			'class' => $wrapper_class,
+			'style' => 'text-align:'.esc_attr($align).' !important;',
+		);
+
+		if(function_exists('get_block_wrapper_attributes'))
+		{
+			$wrapper_open = get_block_wrapper_attributes($wrapper_attrs);
+		}
+		else
+		{
+			$wrapper_open = 'class="'.esc_attr($wrapper_attrs['class']).'" style="'.esc_attr($wrapper_attrs['style']).'"';
+		}
+
+		if($patreon_output == '' AND $providers_output == '')
+		{
+			if(defined('REST_REQUEST') AND REST_REQUEST AND current_user_can('manage_options'))
+			{
+				return '<div '.$wrapper_open.'><div class="'.esc_attr($this->internal['prefix'].'support_block_notice').'">'.esc_html('No support buttons are enabled. Enable the Patreon button or a support provider in the plugin settings.').'</div></div>';
+			}
+
+			return '';
+		}
+
+		$show_message_flag = false;
+
+		if($show_message == 'yes')
+		{
+			$show_message_flag = true;
+		}
+		elseif($show_message == 'no')
+		{
+			$show_message_flag = false;
+		}
+		else
+		{
+			$show_message_flag = (isset($this->opt['post_button']['show_message_over_post_button']) AND $this->opt['post_button']['show_message_over_post_button']=='yes');
+		}
+
+		$message_html = '';
+
+		if($show_message_flag)
+		{
+			if($message_override != '')
+			{
+				$message = $message_override;
+			}
+			else
+			{
+				$message = isset($this->opt['post_button']['message_over_post_button']) ? $this->opt['post_button']['message_over_post_button'] : '';
+			}
+
+			if($message != '')
+			{
+				$site_name = get_bloginfo( 'name', 'raw' );
+				$author_name = $site_name;
+
+				if($author_id)
+				{
+					$display_name = get_the_author_meta('display_name', $author_id);
+					if($display_name != '')
+					{
+						$author_name = $display_name;
+					}
+				}
+
+				$message = str_replace('{authorname}', $author_name, $message);
+				$message = str_replace('{sitename}', $site_name, $message);
+				$message = $this->get_provider_support_message_p($message);
+
+				$font_size = isset($this->opt['post_button']['message_over_post_button_font_size']) ? $this->opt['post_button']['message_over_post_button_font_size'] : '24px';
+				$message_margin = isset($this->opt['post_button']['message_over_post_button_margin']) ? $this->opt['post_button']['message_over_post_button_margin'] : '10px';
+
+				$message_html = '<div class="'.esc_attr($this->internal['prefix'].'message_over_post_button '.$this->internal['prefix'].'support_block_message').'" style="font-size:'.esc_attr($font_size).';margin-top:'.esc_attr($message_margin).';margin-bottom:'.esc_attr($message_margin).';">'.wp_kses_post($message).'</div>';
+			}
+		}
+
+		return '<div '.$wrapper_open.'>'.$message_html.$patreon_output.$providers_output.'</div>';
 	}
 	public function get_provider_account_p($provider_id, $author_id = 0)
 	{
