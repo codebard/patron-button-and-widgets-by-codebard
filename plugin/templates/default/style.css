@@ -472,3 +472,14 @@
 	color:#ffffff;
 	opacity:0.9;
 }
+
+.cb_p6_support_button_image{
+	display:inline-block;
+	line-height:0;
+}
+.cb_p6_support_button_image img{
+	display:block;
+	width:100%;
+	max-width:200px;
+	height:auto;
+}

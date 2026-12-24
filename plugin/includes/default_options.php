@@ -47,6 +47,7 @@ $this->opt = array_replace_recursive(
 				'show'=>'no',
 				'site_account'=>'',
 				'button_label'=>'Support on Ko-fi',
+				'button_style'=>'support_dark',
 			),
 			'buymeacoffee'=> array(
 				'show'=>'no',

@@ -1253,6 +1253,39 @@ class cb_p6_plugin extends cb_p6_core
 
 		return 'Support us';
 	}
+	public function get_provider_button_style_p($provider_id)
+	{
+		$provider = $this->get_provider_p($provider_id);
+
+		if($provider === false OR !isset($provider['button_styles']) OR !is_array($provider['button_styles']) OR count($provider['button_styles'])<1)
+		{
+			return false;
+		}
+
+		$style_key = isset($this->opt['providers'][$provider_id]['button_style']) ? $this->opt['providers'][$provider_id]['button_style'] : '';
+
+		if(!isset($provider['button_styles'][$style_key]))
+		{
+			$style_keys = array_keys($provider['button_styles']);
+			$style_key = $style_keys[0];
+		}
+
+		$style = $provider['button_styles'][$style_key];
+
+		if(!isset($style['file']) OR $style['file'] == '')
+		{
+			return false;
+		}
+
+		if(isset($this->internal['plugin_path']) AND !file_exists($this->internal['plugin_path'].'images/'.$style['file']))
+		{
+			return false;
+		}
+
+		$style['key'] = $style_key;
+
+		return $style;
+	}
 	public function make_provider_button_html_p($provider_id, $url, $new_window = false, $margin = 10)
 	{
 		$label = $this->get_provider_button_label_p($provider_id);
@@ -1261,6 +1294,17 @@ class cb_p6_plugin extends cb_p6_core
 		if($new_window)
 		{
 			$target = ' target="_blank"';
+		}
+
+		$provider_style = $this->get_provider_button_style_p($provider_id);
+
+		if($provider_style !== false)
+		{
+			$image_url = $this->internal['plugin_url'].'images/'.$provider_style['file'];
+
+			$img_style = 'display:block;width:100%;max-width:200px;height:auto;margin-top:'.esc_attr($margin).';margin-bottom:'.esc_attr($margin).';';
+
+			return '<a rel="nofollow"'.$target.' href="'.esc_url($url).'" class="'.esc_attr($this->internal['prefix'].'support_button_image '.$this->internal['prefix'].'support_button_'.$provider_id).'" style="display:inline-block;line-height:0;" aria-label="'.esc_attr($label).'"><img style="'.esc_attr($img_style).'" src="'.esc_url($image_url).'" alt="'.esc_attr($label).'"></a>';
 		}
 
 		$style = 'display:inline-block;margin-top:'.esc_attr($margin).';margin-bottom:'.esc_attr($margin).';padding:10px 18px;background:#222222;color:#ffffff;border-radius:6px;text-decoration:none;font-weight:bold;line-height:1.2;';

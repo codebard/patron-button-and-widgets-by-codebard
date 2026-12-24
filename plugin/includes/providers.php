@@ -24,6 +24,16 @@ $providers = array(
 'user_meta_key' => 'kofi_user',
 'url_prefix' => 'https://ko-fi.com/',
 'default_label' => 'Support on Ko-fi',
+'button_styles' => array(
+'support_dark' => array('label' => 'Support me on Ko-fi - Dark', 'file' => 'support_me_on_kofi_dark.png'),
+'support_red' => array('label' => 'Support me on Ko-fi - Red', 'file' => 'support_me_on_kofi_red.png'),
+'support_blue' => array('label' => 'Support me on Ko-fi - Blue', 'file' => 'support_me_on_kofi_blue.png'),
+'support_beige' => array('label' => 'Support me on Ko-fi - Beige', 'file' => 'support_me_on_kofi_beige.png'),
+'badge_dark' => array('label' => 'Badge - Dark', 'file' => 'support_me_on_kofi_badge_dark.png'),
+'badge_red' => array('label' => 'Badge - Red', 'file' => 'support_me_on_kofi_badge_red.png'),
+'badge_blue' => array('label' => 'Badge - Blue', 'file' => 'support_me_on_kofi_badge_blue.png'),
+'badge_beige' => array('label' => 'Badge - Beige', 'file' => 'support_me_on_kofi_badge_beige.png'),
+),
 ),
 
 'buymeacoffee' => array(
