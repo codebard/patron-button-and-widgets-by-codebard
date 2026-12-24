@@ -53,6 +53,7 @@ $this->opt = array_replace_recursive(
 				'show'=>'no',
 				'site_account'=>'',
 				'button_label'=>'Buy me a coffee',
+				'button_style'=>'yellow',
 			),
 			'custom_url'=> array(
 				'show'=>'no',

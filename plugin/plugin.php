@@ -1161,7 +1161,7 @@ class cb_p6_plugin extends cb_p6_core
 			return '';
 		}
 
-		return '<div class="'.$this->internal['prefix'].'support_providers '.$this->internal['prefix'].'support_providers_align_'.esc_attr($justify).'" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:'.$justify.';margin-top:6px;margin-bottom:10px;">'.$buttons.'</div>';
+		return '<div class="'.$this->internal['prefix'].'support_providers '.$this->internal['prefix'].'support_providers_align_'.esc_attr($justify).'" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:'.$justify.';margin-top:6px;margin-bottom:10px;">'.$buttons.'</div>';
 	}
 	public function get_provider_account_p($provider_id, $author_id = 0)
 	{

@@ -42,6 +42,16 @@ $providers = array(
 'user_meta_key' => 'buymeacoffee_user',
 'url_prefix' => 'https://www.buymeacoffee.com/',
 'default_label' => 'Buy me a coffee',
+'button_styles' => array(
+'yellow' => array('label' => 'Buy me a coffee - Yellow', 'file' => 'bmc_button_yellow.png'),
+'black' => array('label' => 'Buy me a coffee - Black', 'file' => 'bmc_button_black.png'),
+'blue' => array('label' => 'Buy me a coffee - Blue', 'file' => 'bmc_button_blue.png'),
+'green' => array('label' => 'Buy me a coffee - Green', 'file' => 'bmc_button_green.png'),
+'orange' => array('label' => 'Buy me a coffee - Orange', 'file' => 'bmc_button_orange.png'),
+'red' => array('label' => 'Buy me a coffee - Red', 'file' => 'bmc_button_red.png'),
+'violet' => array('label' => 'Buy me a coffee - Violet', 'file' => 'bmc_button_violet.png'),
+'white' => array('label' => 'Buy me a coffee - White', 'file' => 'bmc_button_white.png'),
+),
 ),
 
 'custom_url' => array(

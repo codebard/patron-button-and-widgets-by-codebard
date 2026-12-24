@@ -443,7 +443,7 @@
 .cb_p6_support_providers{
 	display:flex;
 	flex-wrap:wrap;
-	gap:8px;
+	gap:12px;
 	align-items:center;
 	justify-content:center;
 	margin-top:6px;
