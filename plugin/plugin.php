@@ -269,7 +269,7 @@ class cb_p6_plugin extends cb_p6_core
 
 		if($current_screen->base=='toplevel_page_settings_'.$this->internal['id'] )
 		{
-			wp_enqueue_style( $this->internal['id'].'-css-admin', $this->internal['plugin_url'].'plugin/includes/css/admin.css' );
+			wp_enqueue_style( $this->internal['id'].'-css-admin', $this->internal['plugin_url'].'plugin/includes/css/admin.css', false, $this->internal['version'] );
 			
 		}
 	}
@@ -418,10 +418,16 @@ class cb_p6_plugin extends cb_p6_core
 		// This function displays pro pitch after page admin header
 		
 		if($this->check_addon_exists('patron_plugin_pro')=='notinstalled')
-		{	
+		{
+			$pitch_key = $this->show_patreon_button_p() ? 'cb_p6_pro_pitch_patreon_enabled' : 'cb_p6_pro_pitch_patreon_disabled';
+
+			if(!isset($this->lang[$pitch_key]))
+			{
+				$pitch_key = 'cb_p6_a1_addon_available';
+			}
 
 			echo '<div class="cb_p6_pro_pitch">';
-			echo wp_kses_post($this->lang['cb_p6_a1_addon_available_header']);	
+			echo wp_kses_post($this->lang[$pitch_key]);
 			echo '</div>';
 		}
 		
@@ -1702,7 +1708,7 @@ class cb_p6_plugin extends cb_p6_core
 
 		// We want our styles in even if we arent on our own admin page:
 	
-		wp_enqueue_style( $this->internal['id'].'-css-admin', $this->internal['plugin_url'].'plugin/includes/css/admin.css' );
+		wp_enqueue_style( $this->internal['id'].'-css-admin', $this->internal['plugin_url'].'plugin/includes/css/admin.css', false, $this->internal['version'] );
 		
 		add_action('admin_footer',array(&$this,'queue_footer_modal'));
 	
