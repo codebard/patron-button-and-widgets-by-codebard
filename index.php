@@ -5,7 +5,7 @@
 	Description: Patreon Patron Buttons, Widgets and Patreon Functions
 	Version: 2.3.4
 	Author: CodeBard
-	Author URI: https://codebard.com
+	Author URI: https://codebard.com/?utm_content=cb_p6_plugin_header_author_uri&utm_medium=patron_button_and_widgets_plugin&utm_campaign=patron_button_widgets_plugin&utm_term=&utm_source=wp_admin
 	Text Domain: cb_p6
 	Domain Path: /lang
 	License: GPLv2 or later

@@ -22,7 +22,12 @@ echo '<h2>'.wp_kses_post($this->lang['admin_title_choose_reset_language']).'</h2
 
 echo '<form action="admin.php?page=settings_cb_p6&'.esc_attr($this->internal['prefix']).'tab=languages" name="" method="post" class="'.esc_attr($this->internal['prefix']).'inline_block_form">';
 
-echo wp_kses_post($this->do_admin_language_selector());
+$language_selector_allowed_html = array(
+	'select' => array('name' => true, 'id' => true, 'class' => true, 'aria-label' => true, 'disabled' => true),
+	'option' => array('value' => true, 'selected' => true, 'disabled' => true),
+);
+
+echo wp_kses($this->do_admin_language_selector(), $language_selector_allowed_html);
 
 echo '<input type="hidden" name="'.esc_attr($this->internal['prefix']).'action" value="choose_language">';
 echo '<input type="hidden" name="cb_plugin" value="'.esc_attr($this->internal['id']).'">';

@@ -1,8 +1,8 @@
 ===  CodeBard's Patron Button and Widgets for Patreon ===
-Author URI: https://codebard.com
-Plugin URI: https://codebard.com/patreon-button-and-plugin-for-wordpress
+Author URI: https://codebard.com/?utm_content=cb_p6_readme_author_uri&utm_medium=patron_button_and_widgets_plugin&utm_campaign=patron_button_widgets_plugin&utm_term=&utm_source=wp_admin
+Plugin URI: https://codebard.com/patreon-button-and-plugin-for-wordpress?utm_content=cb_p6_readme_plugin_uri&utm_medium=patron_button_and_widgets_plugin&utm_campaign=patron_button_widgets_plugin&utm_term=&utm_source=wp_admin
 Contributors: CodeBard
-Donate link: https://codebard.com/donate
+Donate link: https://codebard.com/donate?utm_content=cb_p6_readme_donate_link&utm_medium=patron_button_and_widgets_plugin&utm_campaign=patron_button_widgets_plugin&utm_term=&utm_source=wp_admin
 Tags: patreon, widgets, crowdfunding, donations, social
 License: GPLv2 or later
 Requires at least: 4.0
@@ -27,7 +27,7 @@ More features are planned as they become available in Patreon API.
 
 You can upgrade to Patron Plugin Pro, add the Patron Content Manager addon and enable powerful content-locking options to serve Patron only content from your own website! Patron Plugin Pro will also allow you to put your patrons directly to patron pipeline instead of your profile. Check it out below:
 
-https://codebard.com/patron-plugin-pro
+https://codebard.com/patron-plugin-pro?utm_content=cb_p6_readme_pro_link&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin
 
 == External services ==
 

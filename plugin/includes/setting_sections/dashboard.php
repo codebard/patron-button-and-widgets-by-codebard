@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 	{
 
 	
-		$pro_manual='<button class="cb_p6_admin_button" onclick="window.open(\'https://codebard.com/patron-plugin-pro-manual\');" target="_blank" aria-label="Read Pro Manual">'.wp_kses_post($this->lang['setup_read_pro_manual']).'</button>';
+		$pro_manual='<button class="cb_p6_admin_button" onclick="window.open(\'https://codebard.com/patron-plugin-pro-manual?utm_content=cb_p6_dashboard_pro_manual&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin\');" target="_blank" aria-label="Read Pro Manual">'.wp_kses_post($this->lang['setup_read_pro_manual']).'</button>';
 
 	}
 	else
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 	?>
 	<div class="cb_p6_setup_wizard_one_col" style="text-align : center;font-size : 100%; max-width : 600px;padding-top: 30px;">
 	
-			<button class="cb_p6_admin_button" onclick="window.open('https://codebard.com/patreon-button-and-plugin-manual');" target="_blank" aria-label="Read Manual"><?php echo esc_html($this->lang['setup_read_manual']);?></button>
+			<button class="cb_p6_admin_button" onclick="window.open('https://codebard.com/patreon-button-and-plugin-manual?utm_content=cb_p6_dashboard_manual&utm_medium=patron_button_and_widgets_plugin&utm_campaign=patron_button_widgets_plugin&utm_term=&utm_source=wp_admin');" target="_blank" aria-label="Read Manual"><?php echo esc_html($this->lang['setup_read_manual']);?></button>
 	
 			
 		<?php 	echo $pro_manual; 	?>

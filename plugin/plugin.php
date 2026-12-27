@@ -247,6 +247,87 @@ class cb_p6_plugin extends cb_p6_core
 		
 		
 	}
+	public function load_language_p()
+	{
+		return $this->add_codebard_utm_to_language_p($this->internal['core_return']);
+	}
+	public function add_codebard_utm_to_language_p($language)
+	{
+		if(!is_array($language))
+		{
+			return $language;
+		}
+
+		foreach($language as $key => $value)
+		{
+			if(!is_string($value) OR stripos($value, 'codebard.com') === false)
+			{
+				continue;
+			}
+
+			$matches = array();
+
+			preg_match_all('/https?:\/\/(?:www\.)?codebard\.com[^\s"\'<>]*/i', $value, $matches);
+
+			if(empty($matches[0]))
+			{
+				continue;
+			}
+
+			foreach($matches[0] as $url)
+			{
+				if(strpos($url, 'utm_') !== false)
+				{
+					continue;
+				}
+
+				$campaign = $this->get_codebard_utm_campaign_p($url);
+				$utm_content = 'cb_p6_lang_'.$key;
+				$value = str_replace($url, $this->add_codebard_utm_p($url, $utm_content, $campaign), $value);
+			}
+
+			$language[$key] = $value;
+		}
+
+		return $language;
+	}
+	public function add_codebard_utm_p($url, $utm_content, $utm_campaign = 'patron_button_widgets_plugin')
+	{
+		if(stripos($url, 'codebard.com') === false OR strpos($url, 'utm_') !== false)
+		{
+			return $url;
+		}
+
+		$separator = (strpos($url, '?') === false) ? '?' : '&';
+
+		return $url.$separator.'utm_content='.rawurlencode($utm_content).'&utm_medium=patron_button_and_widgets_plugin&utm_campaign='.rawurlencode($utm_campaign).'&utm_term=&utm_source=wp_admin';
+	}
+	public function get_codebard_utm_campaign_p($url)
+	{
+		$url = strtolower((string) $url);
+
+		if(strpos($url, 'member-plugin-pro') !== false OR strpos($url, 'patron-plugin-pro') !== false OR strpos($url, 'patron-pro-addon') !== false)
+		{
+			return 'member_plugin_pro';
+		}
+
+		if(strpos($url, 'help-desk') !== false OR strpos($url, '/support') !== false)
+		{
+			return 'codebard_help_desk';
+		}
+
+		if(strpos($url, 'nimblepress') !== false)
+		{
+			return 'nimblepress';
+		}
+
+		if(strpos($url, 'affiliates') !== false)
+		{
+			return 'affiliate_program';
+		}
+
+		return 'patron_button_widgets_plugin';
+	}
 	public function enqueue_frontend_styles_p()
 	{
 		if(isset($this->internal['frontend_styles_enqueued']) AND $this->internal['frontend_styles_enqueued'])

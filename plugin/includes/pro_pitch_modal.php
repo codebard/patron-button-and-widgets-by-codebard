@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
 <div class="<?php echo esc_attr($this->internal['prefix']);?>settings" id="<?php echo esc_attr($this->internal['prefix']);?>pro_pitch_modal" style="margin-top:0px;padding-top:0px;">
 
-	<div style="font-size:175%;font-weight:bold;margin-top:30px;display:inline-table;width:100%;line-height: 1;">Patreon Button & Plugin by <a href="http://codebard.com" target="_blank"><img src="<?php echo esc_url($this->internal['plugin_url']); ?>images/codebard_very_small.png"></a> has been upgraded! And we got news for you:</div>
+	<div style="font-size:175%;font-weight:bold;margin-top:30px;display:inline-table;width:100%;line-height: 1;">Patreon Button & Plugin by <a href="http://codebard.com/?utm_content=cb_p6_pro_pitch_modal_brand_logo&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin" target="_blank"><img src="<?php echo esc_url($this->internal['plugin_url']); ?>images/codebard_very_small.png"></a> has been upgraded! And we got news for you:</div>
 
 	
 	<div style="font-size:200%;font-weight:bold;margin-top:30px;margin-bottom:15px;display:inline-table;width:100%;line-height: 1;">Now you can upgrade to Member Plugin Pro to get most out of your Patreon and increase your pledges!</div>
@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 		</ul>
 	</div>
 
-	<div style="font-size:175%;font-weight:bold;margin-top:0px;margin-bottom:15px;display:inline-table;width:100%;"> <a href="https://codebard.com/patron-plugin-pro" target="_blank">Click here to Get going in 15 minutes</a> and increase your income!</div>
+	<div style="font-size:175%;font-weight:bold;margin-top:0px;margin-bottom:15px;display:inline-table;width:100%;"> <a href="https://codebard.com/patron-plugin-pro?utm_content=cb_p6_pro_pitch_modal_upgrade_cta&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin" target="_blank">Click here to Get going in 15 minutes</a> and increase your income!</div>
 
 </div>	
 	

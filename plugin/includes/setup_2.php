@@ -40,7 +40,7 @@ else
 <div class="<?php echo esc_attr($this->internal['prefix']);?>settings">
 
 
-	<div style="font-size:175%;font-weight:bold;margin-top:30px;display:inline-table;width:100%;">Great! Patreon Button & Plugin by <a href="http://codebard.com" target="_blank"><img src="<?php echo esc_url($this->internal['plugin_url']); ?>images/codebard_very_small.png"></a> is now ready!</div>
+	<div style="font-size:175%;font-weight:bold;margin-top:30px;display:inline-table;width:100%;">Great! Patreon Button & Plugin by <a href="http://codebard.com/?utm_content=cb_p6_setup_complete_brand_logo&utm_medium=patron_button_and_widgets_plugin&utm_campaign=patron_button_widgets_plugin&utm_term=&utm_source=wp_admin" target="_blank"><img src="<?php echo esc_url($this->internal['plugin_url']); ?>images/codebard_very_small.png"></a> is now ready!</div>
 
 	
 	<div style="font-size:150%;font-weight:bold;margin-top:30px;margin-bottom:15px;display:inline-table;width:100%;">Now if you wish, you can: 
@@ -48,26 +48,30 @@ else
 <br><br> <a href="<?php echo esc_url($this->internal['admin_url'].'admin.php?page=settings_'.$this->internal['id']); ?>" target="_blank">Choose which buttons to use and customize them, the button messages and their features</a>
 </div>
 
-	<div style="font-size:200%;font-weight:bold;margin-top:10px;margin-bottom:15px;display:inline-table;width:100%;line-height: 1;">And, Upgrade to Member Plugin Pro to get most out of your Patreon and increase your pledges!</div>
+	<div style="font-size:200%;font-weight:bold;margin-top:10px;margin-bottom:15px;display:inline-table;width:100%;line-height: 1;">Turn more of your supporters into recurring members - with Patreon, without it, or both.</div>
 	<div style="font-size:150%;font-weight:bold;margin-top:0px;margin-bottom:15px;display:inline-table;width:100%;line-height: 1;">
-	Our new plugin, Member Plugin Pro integrates your WordPress and Patreon tightly and allows you to make Patron-only posts. Post Patron-only content to your own website and get pledges from your users! Have your users login with Patreon. Have your "Be a Patron" buttons send users directly to Patron Pipeline and increase your conversions! Put up customizable "Patron only" notifications for any protected content to get more Patrons!
+		<a href="https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_setup_complete_member_plugin_pro_for_patreon_intro&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin" target="_blank">Member Plugin Pro</a> helps you earn more predictable income from your audience. Whether you use Patreon, Ko-fi, Buy Me a Coffee, your own support links or a mix, use Member Plugin Pro to get more fans to become members, stay and pay every month.
 	</div>
 	<div style="font-size:150%;font-weight:bold;margin-top:0px;margin-bottom:15px;display:inline-table;width:100%;line-height: 1;">
-		<ul>
-			<li>- Mark any content Patron-only with a single click</li>
-			<li>- Make parts of your content Patron-only with a single button click</li>
-			<li>- Make any post type Patron-only easily</li>
-			<li>- Designate your entire website as Patron-only</li>
-			<li>- Show customizable notifications for Patron-only content</li>
-			<li>- Protect excerpts in listings so protected posts will not be visible in excerpts</li>
-			<li>- Use a custom banner for any single post of any type</li>
-			<li>- Send your visitors directly to Patron Pipeline to gain new patrons</li>
-			<li>- Have your users log into your WordPress with Patreon</li>
-			<li>- Designate a specific Pledge amount to be able to view a post</li>
+		Already using Patreon? Increase your patrons and pledges!
+		<ul class="ul-disc">
+			<li>Monetize your website content with 7 powerful gating methods not available at Patreon</li>
+			<li>Turn casual readers into patrons with one-click Patreon login and direct links to your Patreon page.</li>
+			<li>Run Patreon and on-site memberships side by side, so every supporter can choose how to join.</li>
+			<li>Keep locked content truly exclusive by protecting excerpts and listings from leaks.</li>
+			<li>Use ready-made Patron-only notices, banners, and content locks for any post type - or your entire site.</li>
 		</ul>
 	</div>
-
-	<div style="font-size:175%;font-weight:bold;margin-top:0px;margin-bottom:15px;display:inline-table;width:100%;"> <a href="https://codebard.com/patron-plugin-pro" target="_blank">Click here to Get going in 15 minutes</a> and increase your income!</div>
+	<div style="font-size:150%;font-weight:bold;margin-top:0px;margin-bottom:15px;display:inline-table;width:100%;line-height: 1;">
+		Not using Patreon? Build recurring income on your own site - or run both!
+		<ul class="ul-disc">
+			<li>Earn recurring income directly from your audience with on-site memberships and payments via Stripe - no Patreon required.</li>
+			<li>Let members choose their tier and manage their own membership, so you spend less time on admin.</li>
+			<li>Keep the Ko-fi, Buy Me a Coffee, or custom support buttons you already use and add a recurring membership option alongside them.</li>
+			<li>Turn listeners into paying subscribers with private podcasts, gated episodes, and per-listener RSS feeds.</li>
+		</ul>
+	</div>
+	<div style="font-size:175%;font-weight:bold;margin-top:0px;margin-bottom:15px;display:inline-table;width:100%;"> <a href="https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_setup_complete_member_plugin_pro_for_patreon_cta&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin" target="_blank">Explore Member Plugin Pro</a> and see how you can start earning more predictable income in 15 minutes.</div>
 
 		
 

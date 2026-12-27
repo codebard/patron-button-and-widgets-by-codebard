@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 <div class="cb_p6_h2"><?php echo wp_kses_post($this->lang['admin_page_support_title']); ?></div>
 	<div class="cb_p6_admin_info"><?php echo wp_kses_post($this->lang['admin_page_support_explanation']); ?>
 	
-	<a href="https://codebard.com/support" target="_blank"  aria-label="Support"><?php echo wp_kses_post($this->lang['admin_page_support_link']); ?></a>
+	<a href="https://codebard.com/support?utm_content=cb_p6_support_tab_support&utm_medium=patron_button_and_widgets_plugin&utm_campaign=codebard_help_desk&utm_term=&utm_source=wp_admin" target="_blank"  aria-label="Support"><?php echo wp_kses_post($this->lang['admin_page_support_link']); ?></a>
 	</div>
 	<hr width="100%">
 	
