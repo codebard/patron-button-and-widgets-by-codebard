@@ -4,8 +4,25 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
 class cb_p6_plugin extends cb_p6_core
 {
+    public $error = array();
+
+	public function maybe_mark_fresh_install_notice_baseline_p()
+	{
+		// Runs when the plugin file loads, before core activation creates default options/languages.
+		// This lets fresh activations be distinguished from existing installations.
+		if(get_option('cb_p6_install_notice_baseline', false))
+		{
+			return;
+		}
+
+		if(!$this->has_existing_install_data_p())
+		{
+			update_option('cb_p6_install_notice_baseline', $this->internal['version']);
+		}
+	}
 	public function plugin_construct()
 	{
+		$this->maybe_mark_fresh_install_notice_baseline_p();
 
 		add_action('init', array(&$this, 'init'));
 		
@@ -2126,6 +2143,10 @@ class cb_p6_plugin extends cb_p6_core
 		}
 
 		if ( isset( $this->opt['setup_is_being_done'] ) AND $this->opt['setup_is_being_done'] ) {
+			return;
+		}
+
+		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 

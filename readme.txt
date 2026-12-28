@@ -9,13 +9,13 @@ Requires at least: 4.0
 Tested up to: 7.1.5
 Stable Tag: 2.3.5
 
-Add Patreon, Ko-fi, Buy Me a Coffee buttons to your content and sidebars. Upgrade to Member Plugin Pro for 7 new monetization methods, Patreon sync, on-site memberships and private podcasts.
+Add Patreon, Ko-fi, Buy Me a Coffee buttons and blocks to your content and sidebars. Upgrade to Member Plugin Pro for 7 new monetization methods, Patreon sync, on-site memberships and private podcasts.
 
 == Description ==
 
-This free plugin allows you to add a Patreon Button under the content to have your users to become your patrons on Patreon easily. It also provides two customizable Widgets that you can use in your sidebar. It also allows you to add Ko-fi and Buy Me a Coffee buttons in the same way.
+This free plugin allows you to add a Patreon Button under the content to have your users to become your patrons on Patreon easily. It also provides two customizable Widgets and blocks that you can use in your sidebar. It also allows you to add Ko-fi and Buy Me a Coffee buttons in the same way.
 
-The buttons and widgets blend in with your theme seamlessly. You can use the new Patreon button, either of the original Patreon buttons, or upload your own button image. The new Patreon button uses the official Patreon logo lockup from Patreon's Brand Kit, used unaltered in accordance with Patreon's Brand Guidelines (https://www.patreon.com/brand). You can also choose different styles for Ko-fi, Buy Me a Coffee buttons. Or also add a custom support URL from the Providers tab in plugin settings. A 'Show Patreon Button' setting lets you hide the Patreon buttons while keeping buttons for other support platforms visible. The background color of the new Patreon button can also be selected (white by default).
+The buttons, widgets and blocks blend in with your theme seamlessly. You can use the new Patreon button, either of the original Patreon buttons, or upload your own button image. The new Patreon button uses the official Patreon logo lockup from Patreon's Brand Kit, used unaltered in accordance with Patreon's Brand Guidelines (https://www.patreon.com/brand). You can also choose different styles for Ko-fi, Buy Me a Coffee buttons. Or also add a custom support URL from the Providers tab in plugin settings. A 'Show Patreon Button' setting lets you hide the Patreon buttons while keeping buttons for other support platforms visible. The background color of the new Patreon button can also be selected (white by default).
 
 You can customize the call to action text over the buttons or turn them on/off, as well as use your own call to action text. You can disable the Buttons under content if you wish to use only the Widgets as well.
 
