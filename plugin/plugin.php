@@ -37,6 +37,8 @@ class cb_p6_plugin extends cb_p6_core
 	}
 	public function admin_init_p() {
 
+		$this->maybe_queue_existing_install_notice_p();
+
 		add_action( 'admin_enqueue_scripts', array(&$this, 'enqueue_admin_scripts'));
 		
 		add_action( 'admin_enqueue_scripts',  array(&$this, 'load_pointers' ) );
@@ -205,6 +207,13 @@ class cb_p6_plugin extends cb_p6_core
 	}
  	public function activate_p()
 	{
+		// Mark fresh installations so the existing-installation notice is not shown to them.
+		if ( $this->has_existing_install_data_p() ) {
+			$this->maybe_queue_existing_install_notice_p();
+		} else {
+			update_option( 'cb_p6_install_notice_baseline', $this->internal['version'] );
+		}
+
 		// Not setting the default return to 0 like the one in init check here because we dont want to overwrite the value 0 for installs existing at the date this code was implemented
 		$plugin_first_activated   = get_option( 'cb_p6_first_activated', false );
 				
@@ -2002,6 +2011,112 @@ class cb_p6_plugin extends cb_p6_core
 			
 	}
 	
+	public function has_existing_install_data_p()
+	{
+		$sentinel = '__CB_P6_MISSING__';
+
+		if(get_option('cb_p6_first_activated', $sentinel) !== $sentinel)
+		{
+			return true;
+		}
+
+		if(get_option('cb_p6_options', $sentinel) !== $sentinel)
+		{
+			return true;
+		}
+
+		if(get_option('cb_p6_lang_en-US', $sentinel) !== $sentinel)
+		{
+			return true;
+		}
+
+		return false;
+	}
+
+	public function maybe_queue_existing_install_notice_p()
+	{
+		$sentinel = '__CB_P6_MISSING__';
+
+		if(get_option('cb_p6_install_notice_baseline', $sentinel) !== $sentinel)
+		{
+			return;
+		}
+
+		if($this->has_existing_install_data_p())
+		{
+			update_option('cb_p6_existing_install_notice_eligible', 1);
+
+			if(!get_option('cb_p6_existing_install_notice_dismissed', false) AND !$this->check_plugin_exists('patron-plugin-pro'))
+			{
+				update_option('cb_p6_existing_install_notice_pending', 1);
+			}
+		}
+
+		update_option('cb_p6_install_notice_baseline', $this->internal['version']);
+	}
+
+	public function should_show_existing_install_notice_p($current_screen)
+	{
+		if(!current_user_can('manage_options'))
+		{
+			return false;
+		}
+
+		if(!get_option('cb_p6_existing_install_notice_pending', false))
+		{
+			return false;
+		}
+
+		if(get_option('cb_p6_existing_install_notice_dismissed', false))
+		{
+			return false;
+		}
+
+		if(is_object($current_screen) AND isset($current_screen->id) AND $current_screen->id == 'plugins')
+		{
+			return false;
+		}
+
+		if($this->check_plugin_exists('patron-plugin-pro'))
+		{
+			return false;
+		}
+
+		return true;
+	}
+
+	public function get_member_plugin_pro_notice_html_p($context = '30_day', $notice_id = 'cb_p6_member_plugin_pro_pitch')
+	{
+		if($context == 'existing_install')
+		{
+			$notice_url = 'https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_admin_notice_member_plugin_pro_patreon_enabled_in_the_existing_install_notice&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin';
+			$notice_heading = 'You can now use the new style Patreon button and add  Ko-fi and Buy Me a Coffee buttons';
+			$notice_body = '
+			Your Patron Button & Widgets Plugin now has the <a href="' . esc_url( admin_url( 'admin.php?page=settings_cb_p6&cb_p6_tab=quickstart' ) ) . '" target="_blank">new style Patreon button</a> that you can use on your website. It also brings <a href="' . esc_url( admin_url( 'admin.php?page=settings_cb_p6&cb_p6_tab=providers' ) ) . '" target="_blank">Ko-fi and Buy Me a Coffee buttons</a> of different styles if you choose to add them. 
+<br><br>
+			Moreover, if you upgrade to the premium version of the plugin, <a href="https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_admin_notice_existing_install_body_member_plugin_pro&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin" target="_blank">Member Plugin Pro</a>, you can now use 7 monetization methods not available on patreon.com and add on-site memberships & payments and private podcasting to your website. <a href="https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_admin_notice_existing_install_body_check_it_out&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin" target="_blank">Check it out here</a>.
+
+		';
+		}
+		else
+		{
+			if($this->show_patreon_button_p())
+			{
+				$notice_url = 'https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_admin_notice_member_plugin_pro_patreon_enabled_in_the_30_day_admin_notice&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin';
+				$notice_heading = 'Upgrade your Patron Button & Widgets Plugin to Member Plugin Pro and increase your Patreon income with features not available at Patreon!';
+				$notice_body = 'Use <b>7 new monetization methods not available at patreon.com</b> to turn more visitors into patrons! Automatically sync your Patreon posts to your site, allow your users to login with Patreon, give them VIP and custom $ memberships, and even run on-site memberships and private podcasts side-by-side with Patreon!';
+			}
+			else
+			{
+				$notice_url = 'https://codebard.com/member-plugin-pro?utm_content=cb_p6_admin_notice_member_plugin_pro_providers_in_the_30_day_admin_notice&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin';
+				$notice_heading = 'Don&rsquo;t stop at tips. Upgrade your Patron Button & Widgets Plugin to Member Plugin Pro to add on-site memberships, member-only posts, private podcasts to your WordPress site.';
+				$notice_body = 'Keep your Ko-fi, Buy Me a Coffee, or custom support buttons and give your audience a simple way to become recurring members on your site. Use <b>7 monetization methods not available on any platform</b> to increase your membership income! Add private podcasts to your WordPress site!';
+			}
+		}
+
+		return '<div class="notice notice-success is-dismissible cb_p6_notice" id="'.esc_attr($notice_id).'"><p><div style="display: flex; flex-wrap: wrap; flex-direction: row;"><a href="'.esc_url($notice_url).'" target="_blank"><img class="addon_upsell" src="'.esc_url($this->internal['plugin_url'].'images/Easily-manage-gated-posts.jpg').'" style="width:200px; height:106px;margin: 10px; border: 1px solid #000000; margin-right: 20px;" alt="Member Plugin Pro" /></a><div style="max-width: 1200px; width: 100%;"><div style="max-width:1200px; width: auto; float:left; display:inline-box"><h2 style="margin-top: 0px; font-size: 150%; font-weight: bold;">'.wp_kses_post($notice_heading).'</h2></div><div style="width:100%; font-size: 125% !important;clear:both; ">'.wp_kses_post($notice_body).'<br /><br /><a href="'.esc_url($notice_url).'" target="_blank">Check out all features here</a></div></div></div></p></div>';
+	}
+
 	public function admin_notices_p() {
 
 
@@ -2016,32 +2131,25 @@ class cb_p6_plugin extends cb_p6_core
 
 		// Wp org wants non-error / non-functionality related notices to be shown infrequently and one per admin-wide page load, and be dismissable permanently.
 
-		$member_plugin_pro_pitch_shown = get_option( 'member_plugin_pro_pitch_shown', false );
-
 		$already_showed_non_system_notice = false;
 		$current_screen = get_current_screen();
 
+		// One-time notice for installations that existed before this release. It has its own dismissal state and takes priority for this request.
+		if($this->should_show_existing_install_notice_p($current_screen))
+		{
+			echo $this->get_member_plugin_pro_notice_html_p('existing_install', 'cb_p6_existing_install_notice');
+
+			$GLOBALS['member_plugin_pro_pitch_being_shown'] = true;
+			return;
+		}
+
+		$member_plugin_pro_pitch_shown = get_option( 'member_plugin_pro_pitch_shown', false );
+
 		// The Member Plugin Pro upsell must be admin wide, permanently dismissable, and must not appear in plugin manager page in admin
 
-		if( !$member_plugin_pro_pitch_shown AND !$this->check_plugin_exists('patron-plugin-pro') AND $current_screen->id != 'plugins' AND ( ($this->check_days_after_last_non_system_notice( 7 ) AND $this->calculate_days_after_first_activation( 30 ) ) ) AND !$already_showed_non_system_notice AND !isset($GLOBALS['member_plugin_pro_pitch_being_shown']) ) {
+		if( !$member_plugin_pro_pitch_shown AND !get_option('cb_p6_existing_install_notice_eligible', false) AND !$this->check_plugin_exists('patron-plugin-pro') AND $current_screen->id != 'plugins' AND ( ($this->check_days_after_last_non_system_notice( 7 ) AND $this->calculate_days_after_first_activation( 30 ) ) ) AND !$already_showed_non_system_notice AND !isset($GLOBALS['member_plugin_pro_pitch_being_shown']) ) {
 
-			if($this->show_patreon_button_p())
-			{
-				$notice_url = 'https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_admin_notice_member_plugin_pro_patreon_enabled_in_the_30_day_admin_notice&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin';
-				$notice_heading = 'Upgrade your Patron Button & Widgets Plugin to Member Plugin Pro and increase your Patreon income with features not available at Patreon!';
-				$notice_body = 'Use <b>7 new monetization methods not available at patreon.com</b> to turn more visitors into patrons! Automatically sync your Patreon posts to your site, allow your users to login with Patreon, give them VIP and custom $ memberships, and even run on-site memberships and private podcasts side-by-side with Patreon!';
-			}
-			else
-			{
-				$notice_url = 'https://codebard.com/member-plugin-pro?utm_content=cb_p6_admin_notice_member_plugin_pro_providers_in_the_30_day_admin_notice&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin';
-				$notice_heading = 'Don&rsquo;t stop at tips. Upgrade your Patron Button & Widgets Plugin to Member Plugin Pro to add on-site memberships, member-only posts, private podcasts to your WordPress site.';
-				$notice_body = 'Keep your Ko-fi, Buy Me a Coffee, or custom support buttons and give your audience a simple way to become recurring members on your site. Use <b>7 monetization methods not available on any platform</b> to increase your membership income! Add private podcasts to your WordPress site!';
-			}
-
-			?>
-			<div class="notice notice-success is-dismissible cb_p6_notice" id="cb_p6_member_plugin_pro_pitch"><p><div style="display: flex; flex-wrap: wrap; flex-direction: row;"><a href="<?php echo esc_url( $notice_url ); ?>" target="_blank"><img class="addon_upsell" src="<?php echo esc_url( $this->internal['plugin_url'] . 'images/Easily-manage-gated-posts.jpg' ); ?>" style="width:200px; height:106px;margin: 10px; border: 1px solid #000000; margin-right: 20px;" alt="Member Plugin Pro" /></a><div style="max-width: 1200px; width: 100%;"><div style="max-width:1200px; width: auto; float:left; display:inline-box"><h2 style="margin-top: 0px; font-size: 150%; font-weight: bold;"><?php echo wp_kses_post( $notice_heading ); ?></h2></div><div style="width:100%; font-size: 125% !important;clear:both; "><?php echo wp_kses_post( $notice_body ); ?><br /><br /><a href="<?php echo esc_url( $notice_url ); ?>" target="_blank">Check out all features here</a></div></div></div></p>
-			</div>
-			<?php
+			echo $this->get_member_plugin_pro_notice_html_p('30_day', 'cb_p6_member_plugin_pro_pitch');
 
 			$already_showed_non_system_notice = true;
 			$GLOBALS['member_plugin_pro_pitch_being_shown'] = true;
@@ -2069,6 +2177,11 @@ class cb_p6_plugin extends cb_p6_core
 		// Mapping what comes from REQUEST to a given value avoids potential security problems and allows custom actions depending on notice
 
 		$notice_id = isset( $_REQUEST['notice_id'] ) ? sanitize_text_field( $_REQUEST['notice_id'] ) : '';
+		if ( $notice_id == 'cb_p6_existing_install_notice' ) {
+			update_option( 'cb_p6_existing_install_notice_dismissed', true);
+			delete_option( 'cb_p6_existing_install_notice_pending' );
+			$this->set_last_non_system_notice_shown_date();
+		}
 		if ( $notice_id == 'cb_p6_member_plugin_pro_pitch' ) {
 			
 			update_option( 'member_plugin_pro_pitch_shown', true);
