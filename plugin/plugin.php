@@ -2003,38 +2003,51 @@ class cb_p6_plugin extends cb_p6_core
 	}
 	
 	public function admin_notices_p() {
-		
+
 
 		$current_page = isset( $_REQUEST['page'] ) ? sanitize_text_field( $_REQUEST['page'] ) : '';
 		if ( $current_page == 'patreon_wordpress_setup_wizard' ) {
 			return;
 		}
-		
+
 		if ( isset( $this->opt['setup_is_being_done'] ) AND $this->opt['setup_is_being_done'] ) {
 			return;
 		}
 
-		// Wp org wants non-error / non-functionality related notices to be shown infrequently and one per admin-wide page load, and be dismissable permanently. 		
+		// Wp org wants non-error / non-functionality related notices to be shown infrequently and one per admin-wide page load, and be dismissable permanently.
 
-		$patron_content_manager_pitch_shown = get_option( 'patron_content_manager_pitch_shown', false );
+		$member_plugin_pro_pitch_shown = get_option( 'member_plugin_pro_pitch_shown', false );
 
 		$already_showed_non_system_notice = false;
 		$current_screen = get_current_screen();
-		
-		// The addon upsell must be admin wide, permanently dismissable, and must not appear in plugin manager page in admin
-		
-		if( !$patron_content_manager_pitch_shown AND !$this->check_plugin_exists('patron-content-manager') AND $current_screen->id != 'plugins' AND ( ($this->check_days_after_last_non_system_notice( 7 ) AND $this->calculate_days_after_first_activation( 30 ) ) ) AND !$already_showed_non_system_notice AND !isset($GLOBALS['patron_content_manager_pitch_being_shown']) AND !is_plugin_active( 'patron-plugin-pro/index.php' )) {
+
+		// The Member Plugin Pro upsell must be admin wide, permanently dismissable, and must not appear in plugin manager page in admin
+
+		if( !$member_plugin_pro_pitch_shown AND !$this->check_plugin_exists('patron-plugin-pro') AND $current_screen->id != 'plugins' AND ( ($this->check_days_after_last_non_system_notice( 7 ) AND $this->calculate_days_after_first_activation( 30 ) ) ) AND !$already_showed_non_system_notice AND !isset($GLOBALS['member_plugin_pro_pitch_being_shown']) ) {
+
+			if($this->show_patreon_button_p())
+			{
+				$notice_url = 'https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_admin_notice_member_plugin_pro_patreon_enabled_in_the_30_day_admin_notice&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin';
+				$notice_heading = 'Upgrade your Patron Button & Widgets Plugin to Member Plugin Pro and increase your Patreon income with features not available at Patreon!';
+				$notice_body = 'Use <b>7 new monetization methods not available at patreon.com</b> to turn more visitors into patrons! Automatically sync your Patreon posts to your site, allow your users to login with Patreon, give them VIP and custom $ memberships, and even run on-site memberships and private podcasts side-by-side with Patreon!';
+			}
+			else
+			{
+				$notice_url = 'https://codebard.com/member-plugin-pro?utm_content=cb_p6_admin_notice_member_plugin_pro_providers_in_the_30_day_admin_notice&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin';
+				$notice_heading = 'Don&rsquo;t stop at tips. Upgrade your Patron Button & Widgets Plugin to Member Plugin Pro to add on-site memberships, member-only posts, private podcasts to your WordPress site.';
+				$notice_body = 'Keep your Ko-fi, Buy Me a Coffee, or custom support buttons and give your audience a simple way to become recurring members on your site. Use <b>7 monetization methods not available on any platform</b> to increase your membership income! Add private podcasts to your WordPress site!';
+			}
 
 			?>
-				<div class="notice notice-success is-dismissible cb_p6_notice" id="cb_p6_patron_content_manager_pitch"><p><div style="display: flex; flex-wrap: wrap; flex-direction: row;"><a href="https://codebard.com/patron-content-manager?utm_source=<?php echo esc_attr( urlencode( site_url() ) ); ?>&utm_medium=cb_p6&utm_campaign=&utm_content=cb_p6_addon_upsell_notice_patron_content_manager&utm_term=" target="_blank"><img class="addon_upsell" src="<?php echo esc_url( $this->internal['plugin_url'] . 'images/Easily-manage-gated-posts.jpg' ); ?>" style="width:200px; height:106px;margin: 10px; border: 1px solid #000000; margin-right: 20px;" alt="Patron Content Manager" /></a><div style="max-width: 700px; width: 100%;"><div style="max-width:500px; width: auto; float:left; display:inline-box"><h2 style="margin-top: 0px; font-size: 150%; font-weight: bold;">Easily manage your patron only content with Patron Content Manager</h2></div><div style="width:100%; font-size: 125% !important;clear:both; ">Get new <a href="https://codebard.com/patron-content-manager?utm_source=<?php echo esc_attr( urlencode( site_url() ) ); ?>&utm_medium=cb_p6&utm_campaign=&utm_content=cb_p6_addon_upsell_notice_patron_content_manager&utm_term=" target="_blank">Patron Content Manager</a> plugin for Patreon and easily re-gate content, gate old content, use detailed locking options, use content locking wizard to manage your patron only content & increase your patrons and pledges.<br /><br /><a href="https://codebard.com/patron-content-manager?utm_source=<?php echo esc_attr( urlencode( site_url() ) ); ?>&utm_medium=cb_p6&utm_campaign=&utm_content=cb_p6_addon_upsell_notice_patron_content_manager&utm_term=" target="_blank">Check out all features here</a></div></div></div></p>
-				</div>
-			<?php	
-			
+			<div class="notice notice-success is-dismissible cb_p6_notice" id="cb_p6_member_plugin_pro_pitch"><p><div style="display: flex; flex-wrap: wrap; flex-direction: row;"><a href="<?php echo esc_url( $notice_url ); ?>" target="_blank"><img class="addon_upsell" src="<?php echo esc_url( $this->internal['plugin_url'] . 'images/Easily-manage-gated-posts.jpg' ); ?>" style="width:200px; height:106px;margin: 10px; border: 1px solid #000000; margin-right: 20px;" alt="Member Plugin Pro" /></a><div style="max-width: 1200px; width: 100%;"><div style="max-width:1200px; width: auto; float:left; display:inline-box"><h2 style="margin-top: 0px; font-size: 150%; font-weight: bold;"><?php echo wp_kses_post( $notice_heading ); ?></h2></div><div style="width:100%; font-size: 125% !important;clear:both; "><?php echo wp_kses_post( $notice_body ); ?><br /><br /><a href="<?php echo esc_url( $notice_url ); ?>" target="_blank">Check out all features here</a></div></div></div></p>
+			</div>
+			<?php
+
 			$already_showed_non_system_notice = true;
-			$GLOBALS['patron_content_manager_pitch_being_shown'] = true;
-			
+			$GLOBALS['member_plugin_pro_pitch_being_shown'] = true;
+
 		}
-		
+
 	}
 
 	public function check_plugin_exists_p( $plugin_dir ) {
@@ -2056,9 +2069,9 @@ class cb_p6_plugin extends cb_p6_core
 		// Mapping what comes from REQUEST to a given value avoids potential security problems and allows custom actions depending on notice
 
 		$notice_id = isset( $_REQUEST['notice_id'] ) ? sanitize_text_field( $_REQUEST['notice_id'] ) : '';
-		if ( $notice_id == 'cb_p6_patron_content_manager_pitch' ) {
+		if ( $notice_id == 'cb_p6_member_plugin_pro_pitch' ) {
 			
-			update_option( 'patron_content_manager_pitch_shown', true);
+			update_option( 'member_plugin_pro_pitch_shown', true);
 			
 			// Set the last notice shown date
 			$this->set_last_non_system_notice_shown_date();
