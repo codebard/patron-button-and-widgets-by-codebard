@@ -104,10 +104,10 @@ $this->internal = array_replace_recursive(
 			'patron_plugin_pro' => array(
 			
 				'title' => 'Member Plugin Pro',
-				'icon' => 'patron_plugin_pro.png',		
-				'link' => 'https://codebard.com/patron-plugin-pro?utm_content=cb_p6_addons_list_patron_plugin_pro&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin',		
+				'icon' => 'patron_plugin_pro.png',
+				'link' => 'https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_addons_list_patron_plugin_pro&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin',
 				'slug' => 'patron-plugin-pro/index.php',		
-				'class_name' => 'cb_p6_a1',		
+				'class_name' => 'cb_p6_a1',
 			
 			),
 		

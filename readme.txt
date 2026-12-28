@@ -9,13 +9,13 @@ Requires at least: 4.0
 Tested up to: 7.1.5
 Stable Tag: 2.3.5
 
-Add Patreon buttons to your content and sidebars. Upgrade to Patron Plugin Pro for patron-only posts and powerful features.
+Add Patreon, Ko-fi, Buy Me a Coffee buttons to your content and sidebars. Upgrade to Member Plugin Pro for 7 new monetization methods, Patreon sync, on-site memberships and private podcasts.
 
 == Description ==
 
-This free plugin allows you to add a Patreon Button under the content to have your users to become your patrons on Patreon easily. It also provides two customizable Widgets that you can use in your sidebar.
+This free plugin allows you to add a Patreon Button under the content to have your users to become your patrons on Patreon easily. It also provides two customizable Widgets that you can use in your sidebar. It also allows you to add Ko-fi and Buy Me a Coffee buttons in the same way.
 
-The buttons and widgets blend in with your theme seamlessly. You can use the new Patreon button, either of the original Patreon buttons, or upload your own button image. The new Patreon button uses the official Patreon logo lockup from Patreon's Brand Kit, used unaltered in accordance with Patreon's Brand Guidelines (https://www.patreon.com/brand). You can also show additional support buttons for Ko-fi, Buy Me a Coffee or a custom support URL from the Providers tab in plugin settings. A 'Show Patreon Button' setting lets you hide the Patreon buttons while keeping buttons for other support platforms visible. The background color of the new Patreon button can also be selected (white by default).
+The buttons and widgets blend in with your theme seamlessly. You can use the new Patreon button, either of the original Patreon buttons, or upload your own button image. The new Patreon button uses the official Patreon logo lockup from Patreon's Brand Kit, used unaltered in accordance with Patreon's Brand Guidelines (https://www.patreon.com/brand). You can also choose different styles for Ko-fi, Buy Me a Coffee buttons. Or also add a custom support URL from the Providers tab in plugin settings. A 'Show Patreon Button' setting lets you hide the Patreon buttons while keeping buttons for other support platforms visible. The background color of the new Patreon button can also be selected (white by default).
 
 You can customize the call to action text over the buttons or turn them on/off, as well as use your own call to action text. You can disable the Buttons under content if you wish to use only the Widgets as well.
 
@@ -25,13 +25,13 @@ In addition, all authors will be able to add their own Patreon username in their
 
 More features are planned as they become available in Patreon API.
 
-You can upgrade to Patron Plugin Pro, add the Patron Content Manager addon and enable powerful content-locking options to serve Patron only content from your own website! Patron Plugin Pro will also allow you to put your patrons directly to patron pipeline instead of your profile. Check it out below:
+Upgrade to the premium version, Member Plugin Pro, to use 7 monetization methods that are not available on patreon.com, add on-site memberships & payments and private podcasting to your WordPress site, along with new button and widget options that help you increase your patrons and pledges. Check it out below:
 
-https://codebard.com/patron-plugin-pro?utm_content=cb_p6_readme_pro_link&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin
+https://codebard.com/member-plugin-pro?utm_content=cb_p6_readme_pro_link_in_description&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin
 
 == External services ==
 
-This plugin generates hyperlinks to Patreon to allow your visitors to become your patrons. This is the core purpose of the plugin.
+This plugin generates hyperlinks to Patreon, Ko-fi, Buy Me a Coffee and your custom URLs to allow your visitors to become your patrons or supporters. This is the core purpose of the plugin.
 
 When you configure your Patreon username in the plugin settings, the plugin constructs standard HTML links pointing to your Patreon profile page (https://www.patreon.com/yourusername). These links are displayed under your post content and in sidebar widgets. No data is sent to Patreon by the plugin itself — the links are simply rendered as clickable URLs that your visitors can follow to visit your Patreon page.
 
@@ -48,11 +48,12 @@ You will find the two widgets you can use in your Appearance -> Widgets section.
 == Installation ==
 
 1. Activate the plugin
-2. A "CB Patreon" menu item will be added to your WordPress Admin Menu
-3. At least visit this menu and fill in the "Site/Admin Patreon Account" field with the username/slug you entered to "Personal Patreon url" field in your Patreon Profile. This will be the default Patreon user for all buttons.
+2. A "Patron Button & Widgets" menu item will be added to your WordPress Admin Menu
+3. At least visit this menu -> quickstart and fill in the "Site/Admin Patreon Account" field with the username/slug you entered to "Personal Patreon url" field in your Patreon Profile. This will be the default Patreon user for all buttons.
 4. Done.
 5. You can find two widgets in Appearance -> Widgets. 
-6. All authors will receive a profile field for Patreon. If they fill in this field in the same manner for themselves like in step #3, then their own personal Patreon account will be used in their buttons instead of Site's.
+6. You can find other providers in the 'Providers' tab. 
+7. All authors will receive a profile field for Patreon. If they fill in this field in the same manner for themselves like in step #3, then their own personal Patreon account will be used in their buttons instead of Site's.
 
 == Frequently Asked Questions ==
 
@@ -63,9 +64,10 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 == Screenshots ==
 
 1. Patron Button for Posts
-2. Patron Button Widget for Site
-3. Patron Button Widget for Author
-4. Quick Start easy settings page
+2. New Patreon button, Ko-fi and Buy Me a Cofee Buttons
+3. Patron Button Widget for Site
+4. Patron Button Widget for Author
+5. Quick Start easy settings page
 
 
 == Upgrade Notice ==
