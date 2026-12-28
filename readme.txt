@@ -7,7 +7,7 @@ Tags: patreon, widgets, crowdfunding, donations, social
 License: GPLv2 or later
 Requires at least: 4.0
 Tested up to: 7.1.5
-Stable Tag: 2.3.4
+Stable Tag: 2.3.5
 
 Add Patreon buttons to your content and sidebars. Upgrade to Patron Plugin Pro for patron-only posts and powerful features.
 
@@ -69,6 +69,13 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 
 == Upgrade Notice ==
+
+= 2.3.5 =
+
+* Added Ko-fi and Buy Me a Coffee provider buttons, a Custom URL provider, and provider settings; support buttons now work with or without Patreon.
+* Added the Support Buttons block for the block editor and block themes.
+* Added new Patreon button styling, background color setting, and alignment/padding improvements.
+* Fixed the language selector on the Languages tab and admin stylesheet cache busting.
 
 = 2.3.4 =
 
@@ -297,6 +304,18 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Initial release!
 
 == Changelog ==
+
+= 2.3.5 =
+
+* New: Added Ko-fi and Buy Me a Coffee provider buttons with official button image style options, plus a Custom URL provider button.
+* New: Provider buttons can now be displayed even when the Patreon button is disabled, and Patreon, Ko-fi, Buy Me a Coffee, and custom support buttons can be used together.
+* New: Added a Support Buttons block for the block editor and block themes, with alignment, account source, and message controls.
+* New: Added Patreon button background color setting, refreshed new-style Patreon button padding/spacing, and centered Patreon image buttons in themes that force block images.
+* New: Setup modal now uses a native HTML dialog with vanilla JavaScript; added multi-platform guidance and updated the final setup success screen with a Member Plugin Pro callout and visible list bullets.
+* Improved: Extras tab streamlined; removed obsolete addon sections and added NimblePress Performance Theme.
+* Improved: Provider button layout spacing/alignment and neutral support messages when non-Patreon providers are enabled.
+* Fixed: Language selector on the Languages tab is no longer stripped by `wp_kses_post()`.
+* Fixed: Admin stylesheet versioning/cache busting so updated admin CSS loads reliably.
 
 = 2.3.4 =
 
