@@ -3,10 +3,10 @@ Author URI: https://codebard.com/?utm_content=cb_p6_readme_author_uri&utm_medium
 Plugin URI: https://codebard.com/patreon-button-and-plugin-for-wordpress?utm_content=cb_p6_readme_plugin_uri&utm_medium=patron_button_and_widgets_plugin&utm_campaign=patron_button_widgets_plugin&utm_term=&utm_source=wp_admin
 Contributors: CodeBard
 Donate link: https://codebard.com/donate?utm_content=cb_p6_readme_donate_link&utm_medium=patron_button_and_widgets_plugin&utm_campaign=patron_button_widgets_plugin&utm_term=&utm_source=wp_admin
-Tags: patreon, widgets, crowdfunding, donations, social
+Tags: patreon, ko-fi, buy me a coffee, donate button, crowdfunding
 License: GPLv2 or later
 Requires at least: 4.0
-Tested up to: 7.1.5
+Tested up to: 7.2
 Stable Tag: 2.3.5
 
 Add Patreon, Ko-fi, Buy Me a Coffee buttons, blocks and widgets to your content, pages, sidebars and block themes. Upgrade to Member Plugin Pro for 7 new monetization methods, Patreon sync, on-site memberships and private podcasts.
