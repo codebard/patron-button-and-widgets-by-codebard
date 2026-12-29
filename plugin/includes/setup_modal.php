@@ -67,7 +67,7 @@ if(!in_array($setup_mode, array('patreon', 'providers', 'skip'), true))
 
     <form method="post" action="<?php echo esc_url($this->internal['admin_url'].'admin.php?page=settings_'.$this->internal['id']); ?>">
 
-        <div style="font-size:150%;font-weight:bold;margin-top:30px;margin-bottom:15px;display:inline-table;width:100%;">Choose how you want to accept support:</div>
+        <div style="font-size:150%;font-weight:bold;margin-top:30px;margin-bottom:15px;display:inline-table;width:100%;">Just choose how you want to accept support:</div>
 
         <div style="font-size:125%;font-weight:bold;margin-top:0px;margin-bottom:15px;display:inline-table;width:100%;line-height:1.5;">
             <label><input type="radio" name="setup_mode" value="patreon"<?php echo ($setup_mode == 'patreon' ? ' CHECKED' : ''); ?>> I use Patreon</label><br>
@@ -100,7 +100,7 @@ if(!in_array($setup_mode, array('patreon', 'providers', 'skip'), true))
 
     <div style="font-size:125%;font-weight:bold;margin-top:30px;margin-bottom:15px;display:inline-table;width:100%;">If you don't know how to do that, <a href="https://codebard.com/patreon-button-and-plugin-how-to-find-your-profile-address-or-account-name?utm_content=cb_p6_setup_modal_profile_guide&utm_medium=patron_button_and_widgets_plugin&utm_campaign=patron_button_widgets_plugin&utm_term=&utm_source=wp_admin" target="_blank">click here to read the guide</a> - its easy!</div>
 
-    <div style="font-size:110%;font-weight:bold;margin-top:8px;margin-bottom:15px;display:inline-table;width:100%;color:#555555;">Note: You can turn on and configure Patreon, Ko-fi, Buy Me a Coffee and custom link buttons here or later in the plugin settings (Providers tab) and decide which of them to use.</div>
+    <div style="font-size:110%;font-weight:bold;margin-top:8px;margin-bottom:15px;display:inline-table;width:100%;color:#555555;">Note: You can turn on and configure Patreon, Ko-fi, Buy Me a Coffee, custom link buttons, decide which of them to use and choose their styles later in the plugin settings (Providers tab).</div>
 
 <?php if(!isset($_REQUEST['setup_stage'])){ ?>
 </dialog>
