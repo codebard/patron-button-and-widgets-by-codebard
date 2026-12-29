@@ -23,8 +23,6 @@ You can enter the default account to be used in buttons in plugin options page.
 
 In addition, all authors will be able to add their own Patreon username in their profile to be used for the Buttons, so the Buttons showing under their posts as well as the Author Widget in sidebar will go to their Patreon profile. This feature can be disabled if you wish, from plugin settings, with “Force Site Button instead of Author” option.
 
-More features are planned as they become available in Patreon API.
-
 Upgrade to the premium version, Member Plugin Pro, to use 7 monetization methods that are not available on patreon.com, add on-site memberships & payments and private podcasting to your WordPress site, along with new button and widget options that help you increase your patrons and pledges. Check it out below:
 
 https://codebard.com/member-plugin-pro?utm_content=cb_p6_readme_pro_link_in_description&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin
