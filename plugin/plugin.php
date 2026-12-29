@@ -4,8 +4,25 @@ if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
 class cb_p6_plugin extends cb_p6_core
 {
+    public $error = array();
+
+	public function maybe_mark_fresh_install_notice_baseline_p()
+	{
+		// Runs when the plugin file loads, before core activation creates default options/languages.
+		// This lets fresh activations be distinguished from existing installations.
+		if(get_option('cb_p6_install_notice_baseline', false))
+		{
+			return;
+		}
+
+		if(!$this->has_existing_install_data_p())
+		{
+			update_option('cb_p6_install_notice_baseline', $this->internal['version']);
+		}
+	}
 	public function plugin_construct()
 	{
+		$this->maybe_mark_fresh_install_notice_baseline_p();
 
 		add_action('init', array(&$this, 'init'));
 		
@@ -36,6 +53,8 @@ class cb_p6_plugin extends cb_p6_core
 		
 	}
 	public function admin_init_p() {
+
+		$this->maybe_queue_existing_install_notice_p();
 
 		add_action( 'admin_enqueue_scripts', array(&$this, 'enqueue_admin_scripts'));
 		
@@ -92,6 +111,14 @@ class cb_p6_plugin extends cb_p6_core
 
 		add_action( 'personal_options_update', array(&$this, 'save_custom_user_field') );
 		add_action( 'edit_user_profile_update', array(&$this, 'save_custom_user_field') );
+
+		// Register the support buttons block for the block editor and block themes.
+
+		$this->register_support_buttons_block_p();
+
+		// Make the frontend stylesheet available in the block editor canvas as well.
+
+		add_action( 'enqueue_block_assets', array(&$this, 'enqueue_frontend_styles'));
 		
 		
 		
@@ -99,10 +126,49 @@ class cb_p6_plugin extends cb_p6_core
 	public function load_options_p()
 	{
 		// Initialize and modify plugin related variables
-		
 
-		return $this->internal['core_return'];
-		
+		$options = $this->internal['core_return'];
+
+		if(!is_array($options))
+		{
+			$options = $this->opt;
+		}
+
+		// Existing installations keep using the Patreon button they were using before.
+		// If the button choice was never saved, map the previous old_button setting once.
+
+		$saved_options = get_option($this->internal['prefix'].'options');
+
+		if(is_array($saved_options) AND count($saved_options)>0 AND !isset($saved_options['quickstart']['button_choice']))
+		{
+			$button_choice = 'become_a_patron';
+
+			if(isset($saved_options['quickstart']['old_button']) AND $saved_options['quickstart']['old_button']=='yes')
+			{
+				$button_choice = 'support_on_patreon';
+			}
+
+			if(!isset($saved_options['quickstart']) OR !is_array($saved_options['quickstart']))
+			{
+				$saved_options['quickstart'] = array();
+			}
+
+			$saved_options['quickstart']['button_choice'] = $button_choice;
+
+			update_option($this->internal['prefix'].'options', $saved_options);
+
+			if(!isset($options['quickstart']) OR !is_array($options['quickstart']))
+			{
+				$options['quickstart'] = array();
+			}
+
+			$options['quickstart']['button_choice'] = $button_choice;
+		}
+
+		$this->opt = $options;
+
+		return $options;
+
 	}
 
 	public function title_filters_p($title)
@@ -117,7 +183,7 @@ class cb_p6_plugin extends cb_p6_core
 		global $post;
 	
 		
-		if(is_singular() AND isset($this->opt['post_button']['show_button_under_posts']) AND $this->opt['post_button']['show_button_under_posts']=='yes')
+		if(is_singular() AND (($this->show_patreon_button_p() AND isset($this->opt['post_button']['show_button_under_posts']) AND $this->opt['post_button']['show_button_under_posts']=='yes') OR $this->has_enabled_providers_p()))
 		{
 			
 			$wordpress_content = $this->append_to_content($wordpress_content,$this->opt['post_button']['append_to_content_order']);
@@ -158,6 +224,13 @@ class cb_p6_plugin extends cb_p6_core
 	}
  	public function activate_p()
 	{
+		// Mark fresh installations so the existing-installation notice is not shown to them.
+		if ( $this->has_existing_install_data_p() ) {
+			$this->maybe_queue_existing_install_notice_p();
+		} else {
+			update_option( 'cb_p6_install_notice_baseline', $this->internal['version'] );
+		}
+
 		// Not setting the default return to 0 like the one in init check here because we dont want to overwrite the value 0 for installs existing at the date this code was implemented
 		$plugin_first_activated   = get_option( 'cb_p6_first_activated', false );
 				
@@ -200,9 +273,102 @@ class cb_p6_plugin extends cb_p6_core
 		
 		
 	}
+	public function load_language_p()
+	{
+		return $this->add_codebard_utm_to_language_p($this->internal['core_return']);
+	}
+	public function add_codebard_utm_to_language_p($language)
+	{
+		if(!is_array($language))
+		{
+			return $language;
+		}
+
+		foreach($language as $key => $value)
+		{
+			if(!is_string($value) OR stripos($value, 'codebard.com') === false)
+			{
+				continue;
+			}
+
+			$matches = array();
+
+			preg_match_all('/https?:\/\/(?:www\.)?codebard\.com[^\s"\'<>]*/i', $value, $matches);
+
+			if(empty($matches[0]))
+			{
+				continue;
+			}
+
+			foreach($matches[0] as $url)
+			{
+				if(strpos($url, 'utm_') !== false)
+				{
+					continue;
+				}
+
+				$campaign = $this->get_codebard_utm_campaign_p($url);
+				$utm_content = 'cb_p6_lang_'.$key;
+				$value = str_replace($url, $this->add_codebard_utm_p($url, $utm_content, $campaign), $value);
+			}
+
+			$language[$key] = $value;
+		}
+
+		return $language;
+	}
+	public function add_codebard_utm_p($url, $utm_content, $utm_campaign = 'patron_button_widgets_plugin')
+	{
+		if(stripos($url, 'codebard.com') === false OR strpos($url, 'utm_') !== false)
+		{
+			return $url;
+		}
+
+		$separator = (strpos($url, '?') === false) ? '?' : '&';
+
+		return $url.$separator.'utm_content='.rawurlencode($utm_content).'&utm_medium=patron_button_and_widgets_plugin&utm_campaign='.rawurlencode($utm_campaign).'&utm_term=&utm_source=wp_admin';
+	}
+	public function get_codebard_utm_campaign_p($url)
+	{
+		$url = strtolower((string) $url);
+
+		if(strpos($url, 'member-plugin-pro') !== false OR strpos($url, 'patron-plugin-pro') !== false OR strpos($url, 'patron-pro-addon') !== false)
+		{
+			return 'member_plugin_pro';
+		}
+
+		if(strpos($url, 'help-desk') !== false OR strpos($url, '/support') !== false)
+		{
+			return 'codebard_help_desk';
+		}
+
+		if(strpos($url, 'nimblepress') !== false)
+		{
+			return 'nimblepress';
+		}
+
+		if(strpos($url, 'affiliates') !== false)
+		{
+			return 'affiliate_program';
+		}
+
+		return 'patron_button_widgets_plugin';
+	}
 	public function enqueue_frontend_styles_p()
 	{
+		if(isset($this->internal['frontend_styles_enqueued']) AND $this->internal['frontend_styles_enqueued'])
+		{
+			return;
+		}
+
+		$this->internal['frontend_styles_enqueued'] = true;
+
 		wp_enqueue_style( $this->internal['id'].'-css-main', $this->internal['template_url'].'/'.$this->opt['template'].'/style.css', false, $this->internal['version'] );
+
+		if(function_exists('wp_add_inline_style'))
+		{
+			wp_add_inline_style( $this->internal['id'].'-css-main', '.'.esc_attr($this->internal['prefix'].'patreon_button_link').'{display:inline-block;line-height:0;}'.'.'.esc_attr($this->internal['prefix'].'patreon_button_link').' img{display:block;}'.'.'.esc_attr($this->internal['prefix'].'patreon_button_new').'{display:inline-block;line-height:0;}'.'.'.esc_attr($this->internal['prefix'].'patreon_button_new').' img{display:block;background-color:'.esc_attr($this->get_new_button_bg_color_p()).';}' );
+		}
 	}
 	public function enqueue_admin_styles_p()
 	{
@@ -210,7 +376,7 @@ class cb_p6_plugin extends cb_p6_core
 
 		if($current_screen->base=='toplevel_page_settings_'.$this->internal['id'] )
 		{
-			wp_enqueue_style( $this->internal['id'].'-css-admin', $this->internal['plugin_url'].'plugin/includes/css/admin.css' );
+			wp_enqueue_style( $this->internal['id'].'-css-admin', $this->internal['plugin_url'].'plugin/includes/css/admin.css', false, $this->internal['version'] );
 			
 		}
 	}
@@ -359,10 +525,16 @@ class cb_p6_plugin extends cb_p6_core
 		// This function displays pro pitch after page admin header
 		
 		if($this->check_addon_exists('patron_plugin_pro')=='notinstalled')
-		{	
+		{
+			$pitch_key = $this->show_patreon_button_p() ? 'cb_p6_pro_pitch_patreon_enabled' : 'cb_p6_pro_pitch_patreon_disabled';
+
+			if(!isset($this->lang[$pitch_key]))
+			{
+				$pitch_key = 'cb_p6_a1_addon_available';
+			}
 
 			echo '<div class="cb_p6_pro_pitch">';
-			echo wp_kses_post($this->lang['cb_p6_a1_addon_available_header']);	
+			echo wp_kses_post($this->lang[$pitch_key]);
 			echo '</div>';
 		}
 		
@@ -476,7 +648,7 @@ class cb_p6_plugin extends cb_p6_core
 	{
 		$user=$v1;
 		?>
-					
+
 					<table class="form-table">
 						<tr><th>
 						<label for="address"><?php esc_html_e('Your Patreon User', 'patron-button-and-widgets-by-codebard'); ?>
@@ -486,10 +658,32 @@ class cb_p6_plugin extends cb_p6_core
 								<span class="description"><?php esc_html_e('Please enter your Patreon user.', 'patron-button-and-widgets-by-codebard'); ?></span>
 							</td>
 						</tr>
+						<?php
+						$providers = cb_p6_get_providers();
+
+						foreach($providers as $provider_id => $provider)
+						{
+							if($provider_id == 'patreon' OR !isset($provider['user_meta_key']))
+							{
+								continue;
+							}
+							?>
+						<tr>
+							<th>
+								<label for="<?php echo esc_attr($this->internal['id'].'_'.$provider_id.'_user'); ?>"><?php echo esc_html(sprintf('Your %s account', $provider['label'])); ?></label>
+							</th>
+							<td>
+								<input type="text" name="<?php echo esc_attr($this->internal['id'].'_'.$provider_id.'_user'); ?>" id="<?php echo esc_attr($this->internal['id'].'_'.$provider_id.'_user'); ?>" value="<?php echo esc_attr( get_the_author_meta( $this->internal['prefix'].$provider['user_meta_key'], $user->ID ) ); ?>" class="regular-text" /><br />
+								<span class="description"><?php echo esc_html(sprintf('Please enter your %s username. Leave empty to use the site account.', $provider['label'])); ?></span>
+							</td>
+						</tr>
+							<?php
+						}
+						?>
 					</table>
-						
-		<?php		
-		
+
+		<?php
+
 	}
 	
 	
@@ -499,11 +693,31 @@ class cb_p6_plugin extends cb_p6_core
 	{
 		// WP user save form has nonce - not needed here
 		$user_id=$v1;
-		
+
 		if ( !current_user_can( 'edit_user', $user_id ) ) $return = FALSE;
 
-		update_user_meta( $user_id, $this->internal['prefix'].'patreon_user', sanitize_text_field($_POST[$this->internal['prefix'].'patreon_user']) );
-		
+		if(isset($_POST[$this->internal['prefix'].'patreon_user']))
+		{
+			update_user_meta( $user_id, $this->internal['prefix'].'patreon_user', sanitize_text_field($_POST[$this->internal['prefix'].'patreon_user']) );
+		}
+
+		$providers = cb_p6_get_providers();
+
+		foreach($providers as $provider_id => $provider)
+		{
+			if($provider_id == 'patreon' OR !isset($provider['user_meta_key']))
+			{
+				continue;
+			}
+
+			$post_key = $this->internal['prefix'].$provider['user_meta_key'];
+
+			if(isset($_POST[$post_key]))
+			{
+				update_user_meta( $user_id, $post_key, sanitize_text_field($_POST[$post_key]) );
+			}
+		}
+
 	}
 
 	public function site_sidebar_widget_p($v1)
@@ -517,6 +731,16 @@ class cb_p6_plugin extends cb_p6_core
 		$get_url=get_permalink();	
 		$append = '';
 		$append.='<div class="'.$this->internal['prefix'].'patreon_site_widget" style="text-align:'.esc_attr($this->opt['sidebar_widgets']['insert_text_align']).' !important;">';
+		$show_patreon_button = $this->show_patreon_button_p();
+
+		if(!$show_patreon_button AND !$this->has_enabled_providers_p())
+		{
+			return '';
+		}
+
+		if($show_patreon_button)
+		{
+
 		
 
 		if($this->opt['quickstart']['redirect_url']=='')
@@ -542,35 +766,9 @@ class cb_p6_plugin extends cb_p6_core
 		
 		}
 		
-		if($this->opt['quickstart']['old_button']=='yes')
-		{
-			$button=$this->internal['plugin_url'].'images/'."patreon-medium-button.png";
-			$max_width = '200';
-		}
-		else
-		{
-			
-			$button=$this->internal['plugin_url'].'images/'."become_a_patron_button.png";
-			$max_width = '200';
-			
-		}
-		
-		if($this->opt['quickstart']['custom_button']!='')
-		{
-			$button=$this->opt['quickstart']['custom_button'];
-			
-			if($this->opt['quickstart']['custom_button_width']!='')
-			{
-				$max_width = $this->opt['quickstart']['custom_button_width'];
-				
-			}
-			else
-			{
-				$max_width = '200';
-			}
-			
-		}
-		
+		$selected_button = $this->get_selected_button_p();
+		$button = $selected_button['image'];
+		$max_width = $selected_button['max_width'];
 		if($this->opt['quickstart']['open_new_window']=='yes')
 		{
 			$new_window=true;
@@ -595,6 +793,9 @@ class cb_p6_plugin extends cb_p6_core
 		
 		$append.=$button;
 		
+		}
+
+		$append.=$this->render_enabled_providers_p('site_sidebar_widget', 0, $this->opt['sidebar_widgets']['insert_text_align']);
 		$append.='</div>';
 
 		return $append;	
@@ -634,10 +835,20 @@ class cb_p6_plugin extends cb_p6_core
 
 		// form array of items set to 1
 		$append='<div class="'.$this->internal['prefix'].'patreon_button" style="text-align:'.esc_attr($this->opt['post_button']['insert_text_align']).' !important;margin-top:'.esc_attr($this->opt['post_button']['insert_margin']).';margin-bottom:'.esc_attr($this->opt['post_button']['insert_margin']).';">';
+		if(!$this->show_patreon_button_p() AND !$this->has_enabled_providers_p())
+		{
+			return $content;
+		}
 			
 
 			
-		if($this->opt['post_button']['show_message_over_post_button']=='yes')
+		$show_patreon_button = (isset($this->opt['post_button']['show_button_under_posts']) AND $this->opt['post_button']['show_button_under_posts']=='yes' AND $this->show_patreon_button_p());
+
+		$author_id=get_the_author_meta('ID');
+
+		$providers_output = $this->render_enabled_providers_p('post_button', $author_id, $this->opt['post_button']['insert_text_align']);
+
+		if($this->opt['post_button']['show_message_over_post_button']=='yes' AND ($show_patreon_button OR $providers_output != ''))
 		{
 			$author_name=get_the_author_meta('display_name');
 
@@ -648,15 +859,14 @@ class cb_p6_plugin extends cb_p6_core
 			}	
 
 			$insert_message=str_replace('{authorname}',$author_name,$this->opt['post_button']['message_over_post_button']);
-				
-				
-			$append.='<div class="'.$this->internal['prefix'].'message_over_post_button" style="font-size:'.esc_attr($this->opt['post_button']['message_over_post_button_font_size']).';margin-top:'.esc_attr($this->opt['post_button']['message_over_post_button_margin']).';margin-bottom:'.esc_attr($this->opt['post_button']['message_over_post_button_margin']).';">'.wp_kses_post($insert_message).'</div>';
-				
-			
-		}
-			
 
-		$author_id=get_the_author_meta('ID');
+			$insert_message=$this->get_provider_support_message_p($insert_message);
+
+			$append.='<div class="'.$this->internal['prefix'].'message_over_post_button" style="font-size:'.esc_attr($this->opt['post_button']['message_over_post_button_font_size']).';margin-top:'.esc_attr($this->opt['post_button']['message_over_post_button_margin']).';margin-bottom:'.esc_attr($this->opt['post_button']['message_over_post_button_margin']).';">'.wp_kses_post($insert_message).'</div>';
+		}
+
+		if($show_patreon_button)
+		{
 		$user=esc_attr( get_the_author_meta( $this->internal['prefix'].'patreon_user', $author_id ) );
 		
 		
@@ -667,33 +877,9 @@ class cb_p6_plugin extends cb_p6_core
 		
 		$url = $this->make_to_patreon_url( $user, 'post_button' );		
 
-		if(isset($this->opt['quickstart']['old_button']) AND $this->opt['quickstart']['old_button']=='yes')
-		{
-			$button=$this->internal['plugin_url'].'images/'."patreon-medium-button.png";
-			$max_width = '200';
-		}
-		else
-		{
-			
-			$button=$this->internal['plugin_url'].'images/'."become_a_patron_button.png";
-			$max_width = '200';
-			
-		}
-		
-		if(isset($this->opt['quickstart']['custom_button']) AND $this->opt['quickstart']['custom_button']!='')
-		{	
-			$button=$this->opt['quickstart']['custom_button'];
-			if($this->opt['quickstart']['custom_button_width']!='')
-			{
-				$max_width = $this->opt['quickstart']['custom_button_width'];
-				
-			}
-			else
-			{
-				$max_width = '200';
-			}
-			
-		}
+		$selected_button = $this->get_selected_button_p();
+		$button = $selected_button['image'];
+		$max_width = $selected_button['max_width'];
 		if(@$this->opt['quickstart']['open_new_window']=='yes')
 		{
 			$new_window=' target="_blank"';
@@ -740,6 +926,11 @@ class cb_p6_plugin extends cb_p6_core
 		}
 	
 			
+
+		}
+
+		$append.=$providers_output;
+
 		$append.='</div>';	
 		
 		return $content.$append;
@@ -758,9 +949,20 @@ class cb_p6_plugin extends cb_p6_core
 		$get_url=get_permalink();
 		$append='';
 		$append.='<div class="'.$this->internal['prefix'].'patreon_author_widget" style="text-align:'.esc_attr($this->opt['sidebar_widgets']['insert_text_align']).' !important;">';
+
 		
 
 		$author_id=get_the_author_meta('ID');
+
+		$show_patreon_button = $this->show_patreon_button_p();
+
+		if(!$show_patreon_button AND !$this->has_enabled_providers_p())
+		{
+			return '';
+		}
+
+		if($show_patreon_button)
+		{
 		
 		$user=esc_attr( get_the_author_meta( $this->internal['prefix'].'patreon_user', $author_id ) );
 
@@ -772,33 +974,9 @@ class cb_p6_plugin extends cb_p6_core
 		
 		$url = $this->make_to_patreon_url( $user, 'author_sidebar_widget' );		
 
-		if($this->opt['quickstart']['old_button']=='yes')
-		{
-			$button=$this->internal['plugin_url'].'images/'."patreon-medium-button.png";
-			$max_width = '200';
-		}
-		else
-		{
-			
-			$button=$this->internal['plugin_url'].'images/'."become_a_patron_button.png";
-			$max_width = '200';
-			
-		}
-		
-		if($this->opt['quickstart']['custom_button']!='')
-		{
-			$button=$this->opt['quickstart']['custom_button'];
-			if($this->opt['quickstart']['custom_button_width']!='')
-			{
-				$max_width = $this->opt['quickstart']['custom_button_width'];
-				
-			}
-			else
-			{
-				$max_width = '200';
-			}
-			
-		}
+		$selected_button = $this->get_selected_button_p();
+		$button = $selected_button['image'];
+		$max_width = $selected_button['max_width'];
 		if($this->opt['quickstart']['open_new_window']=='yes')
 		{
 			$new_window=true;
@@ -845,6 +1023,9 @@ class cb_p6_plugin extends cb_p6_core
 	
 		$append.=$button;
 		
+		}
+
+		$append.=$this->render_enabled_providers_p('author_sidebar_widget', $author_id, $this->opt['sidebar_widgets']['insert_text_align']);
 		$append.='</div>';
 
 		return $append;
@@ -869,6 +1050,7 @@ class cb_p6_plugin extends cb_p6_core
 			$author_name=get_the_author_meta('display_name');
 			$message=str_replace('{authorname}',$author_name,$message);
 		}
+		$message=$this->get_provider_support_message_p($message);
 		return $message;			
 		
 	}
@@ -891,6 +1073,7 @@ class cb_p6_plugin extends cb_p6_core
 				$message=str_replace('{authorname}',$author_name,$message);
 			}			
 				
+			$message=$this->get_provider_support_message_p($message);
 			return $message;
 		}
 		
@@ -905,10 +1088,615 @@ class cb_p6_plugin extends cb_p6_core
 		$message=str_replace('{sitename}',$site_name,$message);			
 						
 		
+		$message=$this->get_provider_support_message_p($message);
 		return $message;			
 		
 	}
 	
+	public function get_selected_button_p()
+	{
+		// Returns the button image and max width to use based on the saved button settings.
+		// A custom button takes precedence over the built-in Patreon buttons.
+
+		$quickstart = (isset($this->opt['quickstart']) AND is_array($this->opt['quickstart'])) ? $this->opt['quickstart'] : array();
+
+		$max_width = '200';
+
+		if(isset($quickstart['custom_button']) AND $quickstart['custom_button']!='')
+		{
+			if(isset($quickstart['custom_button_width']) AND $quickstart['custom_button_width']!='')
+			{
+				$max_width = $quickstart['custom_button_width'];
+			}
+
+			return array('image' => $quickstart['custom_button'], 'max_width' => $max_width, 'choice' => 'custom');
+		}
+
+		$button_choice = '';
+
+		if(isset($quickstart['button_choice']))
+		{
+			$button_choice = $quickstart['button_choice'];
+		}
+
+		// Fall back to the previous old_button setting for installations which have not been migrated yet:
+		if($button_choice != 'new' AND $button_choice != 'become_a_patron' AND $button_choice != 'support_on_patreon')
+		{
+			if(isset($quickstart['old_button']) AND $quickstart['old_button']=='yes')
+			{
+				$button_choice = 'support_on_patreon';
+			}
+			else
+			{
+				$button_choice = 'become_a_patron';
+			}
+		}
+
+		if($button_choice == 'new')
+		{
+			return array('image' => $this->internal['plugin_url'].'images/'."patreon_lockup_horizontal_black_padded.png", 'max_width' => $max_width, 'choice' => 'new');
+		}
+
+		if($button_choice == 'support_on_patreon')
+		{
+			return array('image' => $this->internal['plugin_url'].'images/'."patreon-medium-button.png", 'max_width' => $max_width, 'choice' => 'support_on_patreon');
+		}
+
+		return array('image' => $this->internal['plugin_url'].'images/'."become_a_patron_button.png", 'max_width' => $max_width, 'choice' => 'become_a_patreon');
+	}
+	public function get_provider_p($provider_id)
+	{
+		$providers = cb_p6_get_providers();
+
+		if(isset($providers[$provider_id]))
+		{
+			return $providers[$provider_id];
+		}
+
+		return false;
+	}
+	public function show_patreon_button_p()
+	{
+		if(isset($this->opt['quickstart']['show_patreon_button']) AND $this->opt['quickstart']['show_patreon_button']=='no')
+		{
+			return false;
+		}
+
+		return true;
+	}
+	public function get_new_button_bg_color_p()
+	{
+		$color = isset($this->opt['quickstart']['new_button_bg_color']) ? trim($this->opt['quickstart']['new_button_bg_color']) : '';
+
+		if($color == '')
+		{
+			return '#ffffff';
+		}
+
+		if(preg_match('/^#?[0-9a-fA-F]{3,8}$/', $color))
+		{
+			if(substr($color, 0, 1) != '#')
+			{
+				$color = '#'.$color;
+			}
+
+			return $color;
+		}
+
+		return '#ffffff';
+	}
+
+	public function get_enabled_providers_p()
+	{
+		$providers = cb_p6_get_providers();
+
+		$enabled = array();
+
+		foreach($providers as $provider_id => $provider)
+		{
+			if($provider_id == 'patreon')
+			{
+				continue;
+			}
+
+			if(isset($this->opt['providers'][$provider_id]['show']) AND $this->opt['providers'][$provider_id]['show']=='yes')
+			{
+				$enabled[] = $provider_id;
+			}
+		}
+
+		return $enabled;
+	}
+	public function has_enabled_providers_p()
+	{
+		$enabled = $this->get_enabled_providers_p();
+
+		if(count($enabled) > 0)
+		{
+			return true;
+		}
+
+		return false;
+	}
+	public function get_provider_support_message_p($message)
+	{
+		// When any non-Patreon provider is enabled, the support messages should not single out Patreon.
+		// This covers extra providers shown next to Patreon as well as Patreon being disabled in favor of other providers.
+
+		if(!is_string($message) OR !$this->has_enabled_providers_p())
+		{
+			return $message;
+		}
+
+		$stripped = preg_replace('/(?:\s|&nbsp;|\x{00A0})+on(?:\s|&nbsp;|\x{00A0})+patreon\b/iu', '', $message);
+
+		if($stripped === null)
+		{
+			return $message;
+		}
+
+		return $stripped;
+	}
+	public function render_enabled_providers_p($context, $author_id = 0, $align = 'center')
+	{
+		$providers = cb_p6_get_providers();
+
+		$enabled = $this->get_enabled_providers_p();
+
+		if(count($enabled) < 1)
+		{
+			return '';
+		}
+
+		$new_window = ($this->opt['quickstart']['open_new_window']=='yes');
+
+		$justify = 'center';
+
+		if($align == 'left')
+		{
+			$justify = 'flex-start';
+		}
+		elseif($align == 'right')
+		{
+			$justify = 'flex-end';
+		}
+
+		$buttons = '';
+
+		foreach($enabled as $provider_id)
+		{
+			$account = $this->get_provider_account_p($provider_id, $author_id);
+
+			$url = $this->make_provider_url($provider_id, $account, $context);
+
+			if (filter_var($url, FILTER_VALIDATE_URL) === FALSE) {
+
+				if ( current_user_can( 'manage_options' ) ) {
+
+					$provider_label = isset($providers[$provider_id]['label']) ? $providers[$provider_id]['label'] : $provider_id;
+
+					$buttons .= $provider_label.' button not appearing because it has no valid URL or account saved - click <a href="'. esc_url( admin_url( 'admin.php?page=settings_cb_p6&cb_p6_tab=providers' ) ) .'">here</a> to save it. Only you as an admin can see this message.';
+				}
+
+				continue;
+			}
+
+			$buttons .= $this->make_provider_button_html_p($provider_id, $url, $new_window, '0');
+		}
+
+		if($buttons == '')
+		{
+			return '';
+		}
+
+		return '<div class="'.$this->internal['prefix'].'support_providers '.$this->internal['prefix'].'support_providers_align_'.esc_attr($justify).'" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:'.$justify.';margin-top:6px;margin-bottom:10px;">'.$buttons.'</div>';
+	}
+	public function register_support_buttons_block_p()
+	{
+		if(!function_exists('register_block_type'))
+		{
+			return;
+		}
+
+		$script_handle = $this->internal['id'].'-block-support-buttons';
+
+		$script_deps = array('wp-blocks', 'wp-element', 'wp-i18n', 'wp-components', 'wp-block-editor');
+
+		if(function_exists('wp_script_is') AND wp_script_is('wp-server-side-render', 'registered'))
+		{
+			$script_deps[] = 'wp-server-side-render';
+		}
+
+		if(function_exists('wp_register_script'))
+		{
+			wp_register_script(
+				$script_handle,
+				$this->internal['plugin_url'].'plugin/includes/blocks/support-buttons/index.js',
+				$script_deps,
+				$this->internal['version'],
+				true
+			);
+
+			if(function_exists('wp_localize_script'))
+			{
+				$default_message = isset($this->opt['post_button']['message_over_post_button']) ? $this->opt['post_button']['message_over_post_button'] : '';
+
+				wp_localize_script($script_handle, 'cbP6SupportButtonsBlock', array(
+					'defaultMessage' => $default_message,
+				));
+			}
+		}
+
+		register_block_type('cb-p6/support-buttons', array(
+			'editor_script' => $script_handle,
+			'render_callback' => array(&$this, 'render_support_buttons_block_p'),
+			'attributes' => array(
+				'align' => array('type' => 'string', 'default' => 'center'),
+				'source' => array('type' => 'string', 'default' => 'site'),
+				'showMessage' => array('type' => 'string', 'default' => 'inherit'),
+				'message' => array('type' => 'string', 'default' => ''),
+			),
+		));
+	}
+	public function render_support_buttons_block_p($attributes = array(), $content = '', $block = null)
+	{
+		$attributes = is_array($attributes) ? $attributes : array();
+
+		$align = isset($attributes['align']) ? sanitize_text_field($attributes['align']) : 'center';
+		if(!in_array($align, array('left', 'center', 'right'), true))
+		{
+			$align = 'center';
+		}
+
+		$source = isset($attributes['source']) ? sanitize_text_field($attributes['source']) : 'site';
+		if(!in_array($source, array('site', 'post_author'), true))
+		{
+			$source = 'site';
+		}
+
+		$show_message = isset($attributes['showMessage']) ? $attributes['showMessage'] : 'inherit';
+		if(is_bool($show_message))
+		{
+			$show_message = $show_message ? 'yes' : 'no';
+		}
+		else
+		{
+			$show_message = sanitize_text_field($show_message);
+		}
+		if(!in_array($show_message, array('inherit', 'yes', 'no'), true))
+		{
+			$show_message = 'inherit';
+		}
+
+		$message_override = isset($attributes['message']) ? trim(sanitize_text_field($attributes['message'])) : '';
+
+		$force_site_button = (isset($this->opt['quickstart']['force_site_button']) AND $this->opt['quickstart']['force_site_button']=='yes');
+
+		$author_id = 0;
+
+		if($source == 'post_author' AND !$force_site_button)
+		{
+			$post = function_exists('get_post') ? get_post() : null;
+			if(is_object($post) AND isset($post->post_author))
+			{
+				$author_id = (int) $post->post_author;
+			}
+		}
+
+		$patreon_output = '';
+
+		if($this->show_patreon_button_p())
+		{
+			$user = '';
+
+			if($author_id)
+			{
+				$user = get_the_author_meta($this->internal['prefix'].'patreon_user', $author_id);
+
+				if($force_site_button OR $user=='')
+				{
+					$user = $this->opt['quickstart']['site_account'];
+				}
+			}
+			else
+			{
+				$user = $this->opt['quickstart']['site_account'];
+			}
+
+			if(trim((string) $user)=='')
+			{
+				$url = '';
+			}
+			else
+			{
+				$url = $this->make_to_patreon_url($user, 'support_block');
+			}
+
+			$selected_button = $this->get_selected_button_p();
+			$button = $selected_button['image'];
+			$max_width = $selected_button['max_width'];
+
+			$new_window = (isset($this->opt['quickstart']['open_new_window']) AND $this->opt['quickstart']['open_new_window']=='yes');
+
+			if(filter_var($url, FILTER_VALIDATE_URL) === FALSE)
+			{
+				if(current_user_can('manage_options'))
+				{
+					if($author_id)
+					{
+						$patreon_output = 'This author has to set his or her Patreon vanity profile name in his profile before widget can link to his profile. Additionally we can\'t show the site Patreon profile link in its place either because have not saved site profile url in Button settings - either one of them must be saved for the widget to show the link - click <a href="'. esc_url( admin_url( 'admin.php?page=settings_cb_p6&cb_p6_tab=quickstart' ) ) .'">here</a> to save site profile name for site\'s Patreon. Only you as an admin can see this message.';
+					}
+					else
+					{
+						$patreon_output = 'Patreon button not appearing because you have not saved your profile url in Button settings - click <a href="'. esc_url( admin_url( 'admin.php?page=settings_cb_p6&cb_p6_tab=quickstart' ) ) .'">here</a> to save it. Only you as an admin can see this message.';
+					}
+				}
+			}
+			else
+			{
+				if($author_id)
+				{
+					$patreon_output = $this->make_to_patreon_link_to_profile($url, $button, $this->opt['sidebar_widgets']['button_margin'], $max_width, $new_window);
+				}
+				else
+				{
+					$patreon_output = $this->make_to_patreon_link($url, $button, $this->opt['sidebar_widgets']['button_margin'], $max_width, $new_window);
+				}
+			}
+		}
+
+		$providers_output = $this->render_enabled_providers_p('support_block', $author_id, $align);
+
+		$wrapper_class = $this->internal['prefix'].'support_block '.$this->internal['prefix'].'support_block_align_'.$align;
+
+		$wrapper_attrs = array(
+			'class' => $wrapper_class,
+			'style' => 'text-align:'.esc_attr($align).' !important;',
+		);
+
+		if(function_exists('get_block_wrapper_attributes'))
+		{
+			$wrapper_open = get_block_wrapper_attributes($wrapper_attrs);
+		}
+		else
+		{
+			$wrapper_open = 'class="'.esc_attr($wrapper_attrs['class']).'" style="'.esc_attr($wrapper_attrs['style']).'"';
+		}
+
+		if($patreon_output == '' AND $providers_output == '')
+		{
+			if(defined('REST_REQUEST') AND REST_REQUEST AND current_user_can('manage_options'))
+			{
+				return '<div '.$wrapper_open.'><div class="'.esc_attr($this->internal['prefix'].'support_block_notice').'">'.esc_html('No support buttons are enabled. Enable the Patreon button or a support provider in the plugin settings.').'</div></div>';
+			}
+
+			return '';
+		}
+
+		$show_message_flag = false;
+
+		if($show_message == 'yes')
+		{
+			$show_message_flag = true;
+		}
+		elseif($show_message == 'no')
+		{
+			$show_message_flag = false;
+		}
+		else
+		{
+			$show_message_flag = (isset($this->opt['post_button']['show_message_over_post_button']) AND $this->opt['post_button']['show_message_over_post_button']=='yes');
+		}
+
+		$message_html = '';
+
+		if($show_message_flag)
+		{
+			if($message_override != '')
+			{
+				$message = $message_override;
+			}
+			else
+			{
+				$message = isset($this->opt['post_button']['message_over_post_button']) ? $this->opt['post_button']['message_over_post_button'] : '';
+			}
+
+			if($message != '')
+			{
+				$site_name = get_bloginfo( 'name', 'raw' );
+				$author_name = $site_name;
+
+				if($author_id)
+				{
+					$display_name = get_the_author_meta('display_name', $author_id);
+					if($display_name != '')
+					{
+						$author_name = $display_name;
+					}
+				}
+
+				$message = str_replace('{authorname}', $author_name, $message);
+				$message = str_replace('{sitename}', $site_name, $message);
+				$message = $this->get_provider_support_message_p($message);
+
+				$font_size = isset($this->opt['post_button']['message_over_post_button_font_size']) ? $this->opt['post_button']['message_over_post_button_font_size'] : '24px';
+				$message_margin = isset($this->opt['post_button']['message_over_post_button_margin']) ? $this->opt['post_button']['message_over_post_button_margin'] : '10px';
+
+				$message_html = '<div class="'.esc_attr($this->internal['prefix'].'message_over_post_button '.$this->internal['prefix'].'support_block_message').'" style="font-size:'.esc_attr($font_size).';margin-top:'.esc_attr($message_margin).';margin-bottom:'.esc_attr($message_margin).';">'.wp_kses_post($message).'</div>';
+			}
+		}
+
+		return '<div '.$wrapper_open.'>'.$message_html.$patreon_output.$providers_output.'</div>';
+	}
+	public function get_provider_account_p($provider_id, $author_id = 0)
+	{
+		$provider = $this->get_provider_p($provider_id);
+
+		if($provider === false)
+		{
+			return '';
+		}
+
+		if(isset($provider['type']) AND $provider['type'] == 'url')
+		{
+			return isset($this->opt['providers'][$provider_id]['url']) ? $this->opt['providers'][$provider_id]['url'] : '';
+		}
+
+		$user = '';
+
+		if($author_id AND isset($provider['user_meta_key']))
+		{
+			$user = get_the_author_meta( $this->internal['prefix'].$provider['user_meta_key'], $author_id );
+		}
+
+		if($this->opt['quickstart']['force_site_button']=='yes' OR $user=='')
+		{
+			if($provider_id == 'patreon')
+			{
+				$user = $this->opt['quickstart']['site_account'];
+			}
+			else
+			{
+				$user = isset($this->opt['providers'][$provider_id]['site_account']) ? $this->opt['providers'][$provider_id]['site_account'] : '';
+			}
+		}
+
+		return $user;
+	}
+	public function append_utm_to_url_p($url, $utm_content)
+	{
+		$utm_source_url = site_url();
+
+		global $post;
+
+		if ( $post ) {
+			$utm_source_url = get_permalink( $post );
+		}
+
+		$utm_params = 'utm_content=' . rawurlencode($utm_content) . '&utm_medium=patron_button_and_widgets_plugin&utm_campaign=' . rawurlencode( get_option( 'patreon-campaign-id', '' ) ) .'&utm_term=&utm_source=' . rawurlencode( $utm_source_url );
+
+		$append_with = '?';
+		if ( strpos( $url, '?' ) !== false ) {
+			$append_with = '&';
+		}
+
+		return $url . $append_with . $utm_params;
+	}
+	public function make_provider_url_p($provider_id, $account, $utm_content)
+	{
+		$provider = $this->get_provider_p($provider_id);
+
+		if($provider === false)
+		{
+			return '';
+		}
+
+		if($provider_id == 'patreon')
+		{
+			return $this->make_to_patreon_url($account, $utm_content);
+		}
+
+		$account = trim((string)$account);
+
+		if($account == '')
+		{
+			return '';
+		}
+
+		if(substr($account, 0, 4) == 'http')
+		{
+			$url = $account;
+		}
+		elseif(isset($provider['url_prefix']) AND $provider['url_prefix'] != '')
+		{
+			$url = $provider['url_prefix'] . ltrim($account, '/');
+		}
+		else
+		{
+			return '';
+		}
+
+		return $this->append_utm_to_url_p($url, $utm_content);
+	}
+	public function get_provider_button_label_p($provider_id)
+	{
+		$provider = $this->get_provider_p($provider_id);
+
+		if($provider === false)
+		{
+			return '';
+		}
+
+		if(isset($this->opt['providers'][$provider_id]['button_label']) AND trim($this->opt['providers'][$provider_id]['button_label']) != '')
+		{
+			return $this->opt['providers'][$provider_id]['button_label'];
+		}
+
+		if(isset($provider['default_label']))
+		{
+			return $provider['default_label'];
+		}
+
+		return 'Support us';
+	}
+	public function get_provider_button_style_p($provider_id)
+	{
+		$provider = $this->get_provider_p($provider_id);
+
+		if($provider === false OR !isset($provider['button_styles']) OR !is_array($provider['button_styles']) OR count($provider['button_styles'])<1)
+		{
+			return false;
+		}
+
+		$style_key = isset($this->opt['providers'][$provider_id]['button_style']) ? $this->opt['providers'][$provider_id]['button_style'] : '';
+
+		if(!isset($provider['button_styles'][$style_key]))
+		{
+			$style_keys = array_keys($provider['button_styles']);
+			$style_key = $style_keys[0];
+		}
+
+		$style = $provider['button_styles'][$style_key];
+
+		if(!isset($style['file']) OR $style['file'] == '')
+		{
+			return false;
+		}
+
+		if(isset($this->internal['plugin_path']) AND !file_exists($this->internal['plugin_path'].'images/'.$style['file']))
+		{
+			return false;
+		}
+
+		$style['key'] = $style_key;
+
+		return $style;
+	}
+	public function make_provider_button_html_p($provider_id, $url, $new_window = false, $margin = 10)
+	{
+		$label = $this->get_provider_button_label_p($provider_id);
+
+		$target = '';
+		if($new_window)
+		{
+			$target = ' target="_blank"';
+		}
+
+		$provider_style = $this->get_provider_button_style_p($provider_id);
+
+		if($provider_style !== false)
+		{
+			$image_url = $this->internal['plugin_url'].'images/'.$provider_style['file'];
+
+			$img_style = 'display:block;width:100%;max-width:200px;height:auto;margin-top:'.esc_attr($margin).';margin-bottom:'.esc_attr($margin).';';
+
+			return '<a rel="nofollow"'.$target.' href="'.esc_url($url).'" class="'.esc_attr($this->internal['prefix'].'support_button_image '.$this->internal['prefix'].'support_button_'.$provider_id).'" style="display:inline-block;line-height:0;" aria-label="'.esc_attr($label).'"><img style="'.esc_attr($img_style).'" src="'.esc_url($image_url).'" alt="'.esc_attr($label).'"></a>';
+		}
+
+		$style = 'display:inline-block;margin-top:'.esc_attr($margin).';margin-bottom:'.esc_attr($margin).';padding:10px 18px;background:#222222;color:#ffffff;border-radius:6px;text-decoration:none;font-weight:bold;line-height:1.2;';
+
+		return '<a rel="nofollow"'.$target.' href="'.esc_url($url).'" class="'.esc_attr($this->internal['prefix'].'support_button '.$this->internal['prefix'].'support_button_'.$provider_id).'" style="'.esc_attr($style).'" aria-label="'.esc_attr($label).'">'.esc_html($label).'</a>';
+	}
 	public function make_to_patreon_link_p($url, $button, $margin=10, $max_width=200, $new_window=false)
 	{
 		if($new_window)
@@ -922,7 +1710,20 @@ class cb_p6_plugin extends cb_p6_core
 		
 		}
 		
-		return '<a rel="nofollow"'.$new_window.' href="'.esc_url($url).'" aria-label="Click to become a patron at Patreon!"><img style="margin-top: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';margin-bottom: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';max-width:'.esc_attr($max_width).'px;width:100%;height:auto;" src="'.esc_url($button).'" alt="Become a patron at Patreon!"></a>';
+		$button_link_classes = array($this->internal['prefix'].'patreon_button_link');
+		$button_img_style = '';
+
+		$selected_button = $this->get_selected_button_p();
+
+		if(isset($selected_button['choice']) AND $selected_button['choice'] == 'new')
+		{
+			$button_link_classes[] = $this->internal['prefix'].'patreon_button_new';
+			$button_img_style = 'display:block;background-color:'.esc_attr($this->get_new_button_bg_color_p()).';';
+		}
+
+		$button_link_class = ' class="'.esc_attr(implode(' ', $button_link_classes)).'"';
+
+		return '<a rel="nofollow"'.$new_window.' href="'.esc_url($url).'"'.$button_link_class.' aria-label="Click to become a patron at Patreon!"><img style="'.$button_img_style.'margin-top: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';margin-bottom: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';max-width:'.esc_attr($max_width).'px;width:100%;height:auto;" src="'.esc_url($button).'" alt="Become a patron at Patreon!"></a>';
 		
 		
 	}
@@ -939,7 +1740,20 @@ class cb_p6_plugin extends cb_p6_core
 		
 		}
 		
-		return '<a rel="nofollow"'.$new_window.' href="'.esc_url($url).'" aria-label="Click to become a patron at Patreon!"><img style="margin-top: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';margin-bottom: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';max-width:'.esc_attr($max_width).'px;width:100%;height:auto;" src="'.esc_url($button).'" alt="Become a patron at Patreon!"></a>';
+		$button_link_classes = array($this->internal['prefix'].'patreon_button_link');
+		$button_img_style = '';
+
+		$selected_button = $this->get_selected_button_p();
+
+		if(isset($selected_button['choice']) AND $selected_button['choice'] == 'new')
+		{
+			$button_link_classes[] = $this->internal['prefix'].'patreon_button_new';
+			$button_img_style = 'display:block;background-color:'.esc_attr($this->get_new_button_bg_color_p()).';';
+		}
+
+		$button_link_class = ' class="'.esc_attr(implode(' ', $button_link_classes)).'"';
+
+		return '<a rel="nofollow"'.$new_window.' href="'.esc_url($url).'"'.$button_link_class.' aria-label="Click to become a patron at Patreon!"><img style="'.$button_img_style.'margin-top: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';margin-bottom: '.esc_attr($this->opt['sidebar_widgets']['button_margin']).';max-width:'.esc_attr($max_width).'px;width:100%;height:auto;" src="'.esc_url($button).'" alt="Become a patron at Patreon!"></a>';
 		
 		
 	}
@@ -1001,7 +1815,7 @@ class cb_p6_plugin extends cb_p6_core
 
 		// We want our styles in even if we arent on our own admin page:
 	
-		wp_enqueue_style( $this->internal['id'].'-css-admin', $this->internal['plugin_url'].'plugin/includes/css/admin.css' );
+		wp_enqueue_style( $this->internal['id'].'-css-admin', $this->internal['plugin_url'].'plugin/includes/css/admin.css', false, $this->internal['version'] );
 		
 		add_action('admin_footer',array(&$this,'queue_footer_modal'));
 	
@@ -1009,8 +1823,12 @@ class cb_p6_plugin extends cb_p6_core
 		$this->opt['queue_modal']=$modal;
 		$this->update_opt();
 
-		wp_enqueue_script( 'jquery-ui-dialog' ); 
-		wp_enqueue_style( 'wp-jquery-ui-dialog' );
+		// The setup modal uses the native HTML dialog element and vanilla JS.
+		if($modal != 'setup')
+		{
+			wp_enqueue_script( 'jquery-ui-dialog' );
+			wp_enqueue_style( 'wp-jquery-ui-dialog' );
+		}
 		
 		wp_enqueue_script( $this->internal['id'].'-js-'.$modal, $this->internal['plugin_url'].'plugin/includes/scripts/'.$modal.'_modal.js' );
 	
@@ -1210,39 +2028,155 @@ class cb_p6_plugin extends cb_p6_core
 			
 	}
 	
+	public function has_existing_install_data_p()
+	{
+		$sentinel = '__CB_P6_MISSING__';
+
+		if(get_option('cb_p6_first_activated', $sentinel) !== $sentinel)
+		{
+			return true;
+		}
+
+		if(get_option('cb_p6_options', $sentinel) !== $sentinel)
+		{
+			return true;
+		}
+
+		if(get_option('cb_p6_lang_en-US', $sentinel) !== $sentinel)
+		{
+			return true;
+		}
+
+		return false;
+	}
+
+	public function maybe_queue_existing_install_notice_p()
+	{
+		$sentinel = '__CB_P6_MISSING__';
+
+		if(get_option('cb_p6_install_notice_baseline', $sentinel) !== $sentinel)
+		{
+			return;
+		}
+
+		if($this->has_existing_install_data_p())
+		{
+			update_option('cb_p6_existing_install_notice_eligible', 1);
+
+			if(!get_option('cb_p6_existing_install_notice_dismissed', false) AND !$this->check_plugin_exists('patron-plugin-pro'))
+			{
+				update_option('cb_p6_existing_install_notice_pending', 1);
+			}
+		}
+
+		update_option('cb_p6_install_notice_baseline', $this->internal['version']);
+	}
+
+	public function should_show_existing_install_notice_p($current_screen)
+	{
+		if(!current_user_can('manage_options'))
+		{
+			return false;
+		}
+
+		if(!get_option('cb_p6_existing_install_notice_pending', false))
+		{
+			return false;
+		}
+
+		if(get_option('cb_p6_existing_install_notice_dismissed', false))
+		{
+			return false;
+		}
+
+		if(is_object($current_screen) AND isset($current_screen->id) AND $current_screen->id == 'plugins')
+		{
+			return false;
+		}
+
+		if($this->check_plugin_exists('patron-plugin-pro'))
+		{
+			return false;
+		}
+
+		return true;
+	}
+
+	public function get_member_plugin_pro_notice_html_p($context = '30_day', $notice_id = 'cb_p6_member_plugin_pro_pitch')
+	{
+		if($context == 'existing_install')
+		{
+			$notice_url = 'https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_admin_notice_member_plugin_pro_patreon_enabled_in_the_existing_install_notice&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin';
+			$notice_heading = 'You can now use the new style Patreon button and add  Ko-fi and Buy Me a Coffee buttons';
+			$notice_body = '
+			Your Patron Button & Widgets Plugin now has the <a href="' . esc_url( admin_url( 'admin.php?page=settings_cb_p6&cb_p6_tab=quickstart' ) ) . '" target="_blank">new style Patreon button</a> that you can use on your website, alongside a supporter block that allows you to add Patreon and other support buttons to block themes and pages. It also brings <a href="' . esc_url( admin_url( 'admin.php?page=settings_cb_p6&cb_p6_tab=providers' ) ) . '" target="_blank">Ko-fi and Buy Me a Coffee buttons</a> of different styles if you choose to add them. 
+<br><br>
+			Moreover, if you upgrade to the premium version of the plugin, <a href="https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_admin_notice_existing_install_body_member_plugin_pro&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin" target="_blank">Member Plugin Pro</a>, you can now use 7 monetization methods not available on patreon.com and add on-site memberships & payments and private podcasting to your website. <a href="https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_admin_notice_existing_install_body_check_it_out&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin" target="_blank">Check it out here</a>.
+
+		';
+		}
+		else
+		{
+			if($this->show_patreon_button_p())
+			{
+				$notice_url = 'https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_admin_notice_member_plugin_pro_patreon_enabled_in_the_30_day_admin_notice&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin';
+				$notice_heading = 'Upgrade your Patron Button & Widgets Plugin to Member Plugin Pro and increase your Patreon income with features not available at Patreon!';
+				$notice_body = 'Use <b>7 new monetization methods not available at patreon.com</b> to turn more visitors into patrons! Automatically sync your Patreon posts to your site, allow your users to login with Patreon, give them VIP and custom $ memberships, and even run on-site memberships and private podcasts side-by-side with Patreon!';
+			}
+			else
+			{
+				$notice_url = 'https://codebard.com/member-plugin-pro?utm_content=cb_p6_admin_notice_member_plugin_pro_providers_in_the_30_day_admin_notice&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin';
+				$notice_heading = 'Don&rsquo;t stop at tips. Upgrade your Patron Button & Widgets Plugin to Member Plugin Pro to add on-site memberships, member-only posts, private podcasts to your WordPress site.';
+				$notice_body = 'Keep your Ko-fi, Buy Me a Coffee, or custom support buttons and give your audience a simple way to become recurring members on your site. Use <b>7 monetization methods not available on any platform</b> to increase your membership income! Add private podcasts to your WordPress site!';
+			}
+		}
+
+		return '<div class="notice notice-success is-dismissible cb_p6_notice" id="'.esc_attr($notice_id).'"><p><div style="display: flex; flex-wrap: wrap; flex-direction: row;"><a href="'.esc_url($notice_url).'" target="_blank"><img class="addon_upsell" src="'.esc_url($this->internal['plugin_url'].'images/patron_plugin_pro.png').'" style="width:192px; height: auto; margin: 10px; margin-right: 20px;" alt="Member Plugin Pro" /></a><div style="max-width: 1200px; width: 100%;"><div style="max-width:1200px; width: auto; float:left; display:inline-box"><h2 style="margin-top: 0px; font-size: 150%; font-weight: bold;">'.wp_kses_post($notice_heading).'</h2></div><div style="width:100%; font-size: 125% !important;clear:both; ">'.wp_kses_post($notice_body).'<br /><br /><a href="'.esc_url($notice_url).'" target="_blank">Check out all features here</a></div></div></div></p></div>';
+	}
+
 	public function admin_notices_p() {
-		
+
 
 		$current_page = isset( $_REQUEST['page'] ) ? sanitize_text_field( $_REQUEST['page'] ) : '';
 		if ( $current_page == 'patreon_wordpress_setup_wizard' ) {
 			return;
 		}
-		
+
 		if ( isset( $this->opt['setup_is_being_done'] ) AND $this->opt['setup_is_being_done'] ) {
 			return;
 		}
 
-		// Wp org wants non-error / non-functionality related notices to be shown infrequently and one per admin-wide page load, and be dismissable permanently. 		
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 
-		$patron_content_manager_pitch_shown = get_option( 'patron_content_manager_pitch_shown', false );
+		// Wp org wants non-error / non-functionality related notices to be shown infrequently and one per admin-wide page load, and be dismissable permanently.
 
 		$already_showed_non_system_notice = false;
 		$current_screen = get_current_screen();
-		
-		// The addon upsell must be admin wide, permanently dismissable, and must not appear in plugin manager page in admin
-		
-		if( !$patron_content_manager_pitch_shown AND !$this->check_plugin_exists('patron-content-manager') AND $current_screen->id != 'plugins' AND ( ($this->check_days_after_last_non_system_notice( 7 ) AND $this->calculate_days_after_first_activation( 30 ) ) ) AND !$already_showed_non_system_notice AND !isset($GLOBALS['patron_content_manager_pitch_being_shown']) AND !is_plugin_active( 'patron-plugin-pro/index.php' )) {
 
-			?>
-				<div class="notice notice-success is-dismissible cb_p6_notice" id="cb_p6_patron_content_manager_pitch"><p><div style="display: flex; flex-wrap: wrap; flex-direction: row;"><a href="https://codebard.com/patron-content-manager?utm_source=<?php echo esc_attr( urlencode( site_url() ) ); ?>&utm_medium=cb_p6&utm_campaign=&utm_content=cb_p6_addon_upsell_notice_patron_content_manager&utm_term=" target="_blank"><img class="addon_upsell" src="<?php echo esc_url( $this->internal['plugin_url'] . 'images/Easily-manage-gated-posts.jpg' ); ?>" style="width:200px; height:106px;margin: 10px; border: 1px solid #000000; margin-right: 20px;" alt="Patron Content Manager" /></a><div style="max-width: 700px; width: 100%;"><div style="max-width:500px; width: auto; float:left; display:inline-box"><h2 style="margin-top: 0px; font-size: 150%; font-weight: bold;">Easily manage your patron only content with Patron Content Manager</h2></div><div style="width:100%; font-size: 125% !important;clear:both; ">Get new <a href="https://codebard.com/patron-content-manager?utm_source=<?php echo esc_attr( urlencode( site_url() ) ); ?>&utm_medium=cb_p6&utm_campaign=&utm_content=cb_p6_addon_upsell_notice_patron_content_manager&utm_term=" target="_blank">Patron Content Manager</a> plugin for Patreon and easily re-gate content, gate old content, use detailed locking options, use content locking wizard to manage your patron only content & increase your patrons and pledges.<br /><br /><a href="https://codebard.com/patron-content-manager?utm_source=<?php echo esc_attr( urlencode( site_url() ) ); ?>&utm_medium=cb_p6&utm_campaign=&utm_content=cb_p6_addon_upsell_notice_patron_content_manager&utm_term=" target="_blank">Check out all features here</a></div></div></div></p>
-				</div>
-			<?php	
-			
-			$already_showed_non_system_notice = true;
-			$GLOBALS['patron_content_manager_pitch_being_shown'] = true;
-			
+		// One-time notice for installations that existed before this release. It has its own dismissal state and takes priority for this request.
+		if($this->should_show_existing_install_notice_p($current_screen))
+		{
+			echo $this->get_member_plugin_pro_notice_html_p('existing_install', 'cb_p6_existing_install_notice');
+
+			$GLOBALS['member_plugin_pro_pitch_being_shown'] = true;
+			return;
 		}
-		
+
+		$member_plugin_pro_pitch_shown = get_option( 'member_plugin_pro_pitch_shown', false );
+
+		// The Member Plugin Pro upsell must be admin wide, permanently dismissable, and must not appear in plugin manager page in admin
+
+		if( !$member_plugin_pro_pitch_shown AND !get_option('cb_p6_existing_install_notice_eligible', false) AND !$this->check_plugin_exists('patron-plugin-pro') AND $current_screen->id != 'plugins' AND ( ($this->check_days_after_last_non_system_notice( 7 ) AND $this->calculate_days_after_first_activation( 30 ) ) ) AND !$already_showed_non_system_notice AND !isset($GLOBALS['member_plugin_pro_pitch_being_shown']) ) {
+
+			echo $this->get_member_plugin_pro_notice_html_p('30_day', 'cb_p6_member_plugin_pro_pitch');
+
+			$already_showed_non_system_notice = true;
+			$GLOBALS['member_plugin_pro_pitch_being_shown'] = true;
+
+		}
+
 	}
 
 	public function check_plugin_exists_p( $plugin_dir ) {
@@ -1264,9 +2198,14 @@ class cb_p6_plugin extends cb_p6_core
 		// Mapping what comes from REQUEST to a given value avoids potential security problems and allows custom actions depending on notice
 
 		$notice_id = isset( $_REQUEST['notice_id'] ) ? sanitize_text_field( $_REQUEST['notice_id'] ) : '';
-		if ( $notice_id == 'cb_p6_patron_content_manager_pitch' ) {
+		if ( $notice_id == 'cb_p6_existing_install_notice' ) {
+			update_option( 'cb_p6_existing_install_notice_dismissed', true);
+			delete_option( 'cb_p6_existing_install_notice_pending' );
+			$this->set_last_non_system_notice_shown_date();
+		}
+		if ( $notice_id == 'cb_p6_member_plugin_pro_pitch' ) {
 			
-			update_option( 'patron_content_manager_pitch_shown', true);
+			update_option( 'member_plugin_pro_pitch_shown', true);
 			
 			// Set the last notice shown date
 			$this->set_last_non_system_notice_shown_date();

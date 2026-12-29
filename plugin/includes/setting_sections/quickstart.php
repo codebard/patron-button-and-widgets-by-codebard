@@ -16,8 +16,11 @@ echo wp_kses($this->do_admin_settings_form_header($tab), $this->internal['form_k
 		$open_new_window_checked_no = '';
 		$force_site_checked_yes = '';
 		$force_site_checked_no = '';
-		$use_old_patreon_button_yes = '';
-		$use_old_patreon_button_no = '';
+		$button_choice_new = '';
+		$button_choice_become_a_patreon = '';
+		$button_choice_support_on_patreon = '';
+		$show_patreon_button_yes = '';
+		$show_patreon_button_no = '';
 
 
 		if(isset($this->opt[$tab]['open_new_window']) AND $this->opt[$tab]['open_new_window']=='yes')
@@ -43,17 +46,61 @@ echo wp_kses($this->do_admin_settings_form_header($tab), $this->internal['form_k
 		}
 		
 		
-		if(isset($this->opt[$tab]['old_button']) AND $this->opt[$tab]['old_button']=='yes')
+		$current_button_choice = '';
+		if(isset($this->opt[$tab]['button_choice']))
 		{
-		
-			$use_old_patreon_button_yes=" CHECKED";
-		
+			$current_button_choice = $this->opt[$tab]['button_choice'];
+		}
+		if($current_button_choice!='new' AND $current_button_choice!='become_a_patreon' AND $current_button_choice!='support_on_patreon')
+		{
+			// Fall back to the previous old_button setting for installations which have not been migrated yet:
+			if(isset($this->opt[$tab]['old_button']) AND $this->opt[$tab]['old_button']=='yes')
+			{
+				$current_button_choice = 'support_on_patreon';
+			}
+			else
+			{
+				$current_button_choice = 'become_a_patreon';
+			}
+		}
+		if($current_button_choice=='new')
+		{
+			$button_choice_new = " CHECKED";
+		}
+		if($current_button_choice=='become_a_patreon')
+		{
+			$button_choice_become_a_patreon = " CHECKED";
+		}
+		if($current_button_choice=='support_on_patreon')
+		{
+			$button_choice_support_on_patreon = " CHECKED";
+		}
+
+		if(isset($this->opt[$tab]['show_patreon_button']) AND $this->opt[$tab]['show_patreon_button']=='no')
+		{
+			$show_patreon_button_no = " CHECKED";
 		}
 		else
 		{
-			
-			$use_old_patreon_button_no=" CHECKED";
-			
+			$show_patreon_button_yes = " CHECKED";
+		}
+
+		$new_button_bg_color = isset($this->opt[$tab]['new_button_bg_color']) ? trim($this->opt[$tab]['new_button_bg_color']) : '';
+		if($new_button_bg_color == '')
+		{
+			$new_button_bg_color = '#ffffff';
+		}
+		if(preg_match('/^#?([0-9a-fA-F]{3})$/', $new_button_bg_color, $color_matches))
+		{
+			$new_button_bg_color = '#'.$color_matches[1][0].$color_matches[1][0].$color_matches[1][1].$color_matches[1][1].$color_matches[1][2].$color_matches[1][2];
+		}
+		elseif(preg_match('/^[0-9a-fA-F]{6}$/', $new_button_bg_color))
+		{
+			$new_button_bg_color = '#'.$new_button_bg_color;
+		}
+		elseif(!preg_match('/^#[0-9a-fA-F]{6}$/', $new_button_bg_color))
+		{
+			$new_button_bg_color = '#ffffff';
 		}
 		
 		if(!isset($this->opt[$tab]['custom_button']))
@@ -77,6 +124,13 @@ echo wp_kses($this->do_admin_settings_form_header($tab), $this->internal['form_k
 			<input type="text" style="width : 500px" name="opt[<?php echo esc_attr($tab); ?>][site_account]" value="<?php echo esc_attr($this->opt[$tab]['site_account']); ?>"  aria-label="The Patreon account to use for the entire site">
 			
 			
+			<h3>Show Patreon Button</h3>
+			If set to 'No', Patreon buttons will not be shown. Buttons for other support platforms (such as Ko-fi) will still be shown if they are enabled in the Providers tab.
+			<br><br>
+			Yes <input type="radio" name="opt[<?php echo esc_attr($tab); ?>][show_patreon_button]" value="yes"<?php echo $show_patreon_button_yes; ?> aria-label="Yes">
+			No <input type="radio" name="opt[<?php echo esc_attr($tab); ?>][show_patreon_button]" value="no"<?php echo $show_patreon_button_no; ?> aria-label="No">
+			<br><br>
+
 			<h3>Open pages in new window?</h3>
 			If 'Yes', Your Patreon Profile will be opened in a new window when users click your Patreon Buttons.
 			
@@ -94,15 +148,29 @@ echo wp_kses($this->do_admin_settings_form_header($tab), $this->internal['form_k
 			No <input type="radio" name="opt[<?php echo esc_attr($tab); ?>][force_site_button]" value="no"<?php echo $force_site_checked_no; ?>  aria-label="No">
 			<br><br>
 			
-			<h3>Use old Patreon Button</h3>
-			Recently Patreon updated their design, logo and patron button. The plugin now comes with the official default button which Patreon recommends using. But if you wish, you can keep using the old Patreon button by setting 'Yes' for below setting.
+			<h3>Patreon Button</h3>
+			Choose which Patreon button to use. New installations use the new Patreon button by default. You can also choose one of the original Patreon buttons, or upload your own button below.
 			
 			<br><br>
-			Yes <input type="radio" name="opt[<?php echo esc_attr($tab); ?>][old_button]" value="yes"<?php echo $use_old_patreon_button_yes; ?>  aria-label="Yes">
-			No <input type="radio" name="opt[<?php echo esc_attr($tab); ?>][old_button]" value="no"<?php echo $use_old_patreon_button_no; ?>  aria-label="Yes">
+			<label style="display:inline-block;margin-bottom:10px;"><input type="radio" name="opt[<?php echo esc_attr($tab); ?>][button_choice]" value="new"<?php echo $button_choice_new; ?> aria-label="Use the new Patreon button"> Use the new Patreon button</label>
+			<br>
+			<img src="<?php echo esc_url($this->internal['plugin_url'].'images/patreon_lockup_horizontal_black_padded.png'); ?>" style="max-width:200px;height:auto;vertical-align:middle;background-color:<?php echo esc_attr($new_button_bg_color); ?>;" alt="New Patreon button preview">
+			<br><br>
+			<label style="display:inline-block;margin-bottom:10px;"><input type="radio" name="opt[<?php echo esc_attr($tab); ?>][button_choice]" value="become_a_patron"<?php echo $button_choice_become_a_patreon; ?> aria-label="Use the original Become a Patron button"> Use the original "Become a Patron" button</label>
+			<br>
+			<img src="<?php echo esc_url($this->internal['plugin_url'].'images/become_a_patron_button.png'); ?>" style="max-width:200px;height:auto;vertical-align:middle;" alt="Original Become a Patron button preview">
+			<br><br>
+			<label style="display:inline-block;margin-bottom:10px;"><input type="radio" name="opt[<?php echo esc_attr($tab); ?>][button_choice]" value="support_on_patreon"<?php echo $button_choice_support_on_patreon; ?> aria-label="Use the original Support on Patreon button"> Use the original "Support on Patreon" button</label>
+			<br>
+			<img src="<?php echo esc_url($this->internal['plugin_url'].'images/patreon-medium-button.png'); ?>" style="max-width:200px;height:auto;vertical-align:middle;" alt="Original Support on Patreon button preview">
+			<br><br>
+			<h3>New Patreon Button Background Color</h3>
+			Choose a background color for the new Patreon button. The default is white (#ffffff).
+			<br><br>
+			<input type="color" name="opt[<?php echo esc_attr($tab); ?>][new_button_bg_color]" value="<?php echo esc_attr($new_button_bg_color); ?>" aria-label="New Patreon button background color">
 			<br><br>
 			<h3>Use a custom Button</h3>
-			You can use a custom image for your button! Just click on below field to be taken to your WordPress media library to select your button or upload a new button and select that one. After selecting your button, save options and your new custom button will be made active.
+			A custom button takes precedence over the Patreon buttons above. You can use a custom image for your button! Just click on below field to be taken to your WordPress media library to select your button or upload a new button and select that one. After selecting your button, save options and your new custom button will be made active.
 			
 			<br><br>			
 			 <input class="cb_p6_file_upload" type="text" id="opt[<?php echo esc_attr($tab); ?>]_custom_button" size="36" name="opt[<?php echo esc_attr($tab); ?>][custom_button]" value="<?php echo esc_attr($this->opt[$tab]['custom_button']); ?>"   aria-label="Upload the image to use as a custom button" /> <a href="" class="cb_p6_clear_prevfield"   aria-label="Clear">Clear</a>

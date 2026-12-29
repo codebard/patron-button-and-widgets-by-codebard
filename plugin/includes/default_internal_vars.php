@@ -11,7 +11,7 @@ $this->internal = array_replace_recursive(
 		'id' => 'cb_p6',
 		'plugin_id' => 'patron-button-and-widgets-by-codebard',
 		'prefix' => 'cb_p6_',
-		'version' => '2.3.4',
+		'version' => '2.3.5',
 		'plugin_name' => 'CodeBard\'s Patron Button and Widgets for Patreon',
 		
 		'callable_from_request' => array(
@@ -73,6 +73,9 @@ $this->internal = array_replace_recursive(
 				
 				
 			),
+			'providers'=>array(
+				
+			),
 			'languages'=>array(
 				
 				
@@ -101,10 +104,10 @@ $this->internal = array_replace_recursive(
 			'patron_plugin_pro' => array(
 			
 				'title' => 'Member Plugin Pro',
-				'icon' => 'patron_plugin_pro.png',		
-				'link' => 'https://codebard.com/patron-plugin-pro',		
+				'icon' => 'patron_plugin_pro.png',
+				'link' => 'https://codebard.com/member-plugin-pro-for-patreon?utm_content=cb_p6_addons_list_patron_plugin_pro&utm_medium=patron_button_and_widgets_plugin&utm_campaign=member_plugin_pro&utm_term=&utm_source=wp_admin',
 				'slug' => 'patron-plugin-pro/index.php',		
-				'class_name' => 'cb_p6_a1',		
+				'class_name' => 'cb_p6_a1',
 			
 			),
 		
