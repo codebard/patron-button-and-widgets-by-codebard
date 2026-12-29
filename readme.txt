@@ -7,7 +7,7 @@ Tags: patreon, ko-fi, buy me a coffee, donate button, crowdfunding
 License: GPLv2 or later
 Requires at least: 4.0
 Tested up to: 7.2
-Stable Tag: 2.3.6
+Stable Tag: 2.3.7
 
 Add Patreon, Ko-fi, Buy Me a Coffee buttons, blocks and widgets to your content, pages, sidebars and block themes. Upgrade to Member Plugin Pro for 7 new monetization methods, Patreon sync, on-site memberships and private podcasts.
 
@@ -69,6 +69,10 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 
 == Upgrade Notice ==
+
+= 2.3.7 =
+
+* Incremented version and stable tag to force mistakenly updated 2.3.6 installations to upgrade to the fixed version
 
 = 2.3.6 =
 
@@ -308,6 +312,10 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Initial release!
 
 == Changelog ==
+
+= 2.3.7 =
+
+* Incremented version and stable tag to force mistakenly updated 2.3.6 installations to upgrade to the fixed version
 
 = 2.3.6 =
 
